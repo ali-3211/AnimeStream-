@@ -1,19 +1,18 @@
 @model EpisodeVM
 
-<a class="episode-card" asp-controller="Watch" asp-action="Index" asp-route-id="@Model.Id">
-    <span class="episode-thumb">
-        <img src="@Model.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" />
-        <span class="play-dot"><svg class="icon"><use href="#i-play" /></svg></span>
-        @if (Model.IsPremium)
-        {
-            <span class="premium-tag">Premium</span>
-        }
-        <span class="time-tag">@Model.DurationSeconds.ToDuration()</span>
-        @if (Model.Percent > 0)
-        {
-            <span class="progress"><span style="width:@Model.Percent%"></span></span>
-        }
+<a class="latest-card" asp-controller="Watch" asp-action="Index" asp-route-id="@Model.Id" data-preview="@(Model.CanPreview ? Url.Action("Stream", "Watch", new { id = Model.Id }) : null)">
+    <img src="@Model.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" draggable="false" />
+    <span class="latest-text">
+        <strong>@Model.AnimeTitle</strong>
+        <span>@Model.SeasonNumber. sezon @Model.EpisodeNumber. bölüm</span>
     </span>
-    <span class="episode-anime">@Model.AnimeTitle</span>
-    <span class="episode-name">@Model.SeasonNumber. sezon, @Model.EpisodeNumber. bölüm: @Model.Title</span>
+    @if (Model.IsPremium)
+    {
+        <span class="premium-tag">Premium</span>
+    }
+    <span class="latest-time">@Model.CreatedAt.ToTimeAgo()</span>
+    @if (Model.Percent > 0)
+    {
+        <span class="progress"><span style="width:@Model.Percent%"></span></span>
+    }
 </a>

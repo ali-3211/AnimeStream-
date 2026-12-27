@@ -4,12 +4,21 @@
     ViewBag.Title = $"{episode.AnimeTitle}, {episode.EpisodeNumber}. bölüm";
     ViewBag.BodyClass = "page-watch";
     var isLoggedIn = User.Identity!.IsAuthenticated;
+    var showTrailer = Model.CanWatch && Model.TrailerId != null && !Model.IsDemo;
     var returnUrl = Url.Action("Index", "Watch", new { id = episode.Id });
 }
 
-<div class="watch container">
+<div class="watch">
     <div class="watch-main">
-        @if (Model.CanWatch)
+        <div class="player-box">
+        <canvas class="player-glow" id="playerGlow" width="32" height="18" aria-hidden="true"></canvas>
+        @if (showTrailer)
+        {
+            <div class="player">
+                <iframe src="https://www.youtube-nocookie.com/embed/@Model.TrailerId?autoplay=1&rel=0" title="@episode.AnimeTitle treyleri" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            </div>
+        }
+        else if (Model.CanWatch)
         {
             <div class="player" id="player" tabindex="0"
                  data-id="@episode.Id"
@@ -17,6 +26,7 @@
                  data-logged="@(isLoggedIn ? "1" : "")"
                  data-next="@(Model.NextEpisode != null ? Url.Action("Index", "Watch", new { id = Model.NextEpisode.Id }) : "")">
                 <video src="@Url.Action("Stream", "Watch", new { id = episode.Id })" poster="@episode.ThumbnailUrl" preload="metadata" playsinline></video>
+                <div class="danmaku" id="danmaku" aria-hidden="true"></div>
 
                 <button type="button" class="player-big" aria-label="Oynat"><svg class="icon"><use href="#i-play" /></svg></button>
                 <span class="player-loader" hidden></span>
@@ -32,6 +42,7 @@
                         <span class="player-buffer"></span>
                         <span class="player-played"></span>
                         <input type="range" min="0" max="1000" value="0" step="1" aria-label="Videonun yeri" />
+                        <span class="player-marks" aria-hidden="true"></span>
                         <span class="player-tip" hidden></span>
                     </div>
                     <div class="player-buttons">
@@ -44,8 +55,10 @@
                         <input class="player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Səs" />
                         <span class="player-time"><span data-current>0:00</span> / <span data-duration>@episode.DurationSeconds.ToDuration()</span></span>
                         <span class="player-space"></span>
+                        <button type="button" data-action="danmaku" aria-label="Uçan şərhlər" aria-pressed="true"><svg class="icon"><use href="#i-comment" /></svg></button>
                         <button type="button" data-action="speed" aria-label="Sürət">1x</button>
                         <button type="button" data-action="pip" aria-label="Kiçik pəncərə"><svg class="icon"><use href="#i-pip" /></svg></button>
+                        <button type="button" data-action="theatre" aria-label="Sinema rejimi" aria-pressed="false"><svg class="icon"><use href="#i-theatre" /></svg></button>
                         <button type="button" data-action="full" aria-label="Tam ekran"><svg class="icon"><use href="#i-full" /></svg></button>
                     </div>
                 </div>
@@ -82,6 +95,24 @@
             </div>
         }
 
+        </div>
+
+        @if (Model.CanWatch && Model.TrailerId != null)
+        {
+            <p class="player-note">
+                @if (showTrailer)
+                {
+                    <span>Bölümün videosu yüklənməyib, rəsmi treyler göstərilir.</span>
+                    <a class="link" asp-action="Index" asp-route-id="@episode.Id" asp-route-demo="true">Demo videoya bax</a>
+                }
+                else
+                {
+                    <span>Bu, demo videodur.</span>
+                    <a class="link" asp-action="Index" asp-route-id="@episode.Id">Rəsmi treylerə bax</a>
+                }
+            </p>
+        }
+
         <div class="watch-head">
             <div>
                 <h1>@episode.Title</h1>
@@ -92,14 +123,13 @@
                 </p>
             </div>
             <button type="button" class="like-btn @(Model.IsLiked ? "is-on" : "")" data-like="@episode.Id" aria-pressed="@(Model.IsLiked ? "true" : "false")" aria-label="Bəyən">
-                <span class="like-rays" aria-hidden="true"></span>
                 <svg class="icon"><use href="#i-heart" /></svg>
                 <span data-count>@Model.LikeCount</span>
             </button>
         </div>
 
         <section class="comments" id="comments" data-episode="@episode.Id">
-            <h2 class="section-title">Şərhlər <span id="commentCount">@Model.CommentCount</span></h2>
+            <h2>Şərhlər <span id="commentCount">@Model.CommentCount</span></h2>
 
             @if (isLoggedIn)
             {
@@ -107,6 +137,10 @@
                     <label class="sr-only" for="commentText">Şərh yaz</label>
                     <textarea id="commentText" name="Content" rows="2" maxlength="1000" placeholder="Bölüm haqqında nə düşünürsən?" required></textarea>
                     <button class="btn btn-small" type="submit">Göndər</button>
+                    @if (Model.CanWatch && !showTrailer)
+                    {
+                        <small>Şərhin videonun <b data-now>0:00</b> anında ekrandan uçub keçəcək.</small>
+                    }
                 </form>
                 <template id="replyTemplate">
                     <form class="comment-form reply-form">
@@ -141,7 +175,7 @@
                     {
                         <li>
                             <a class="side-episode @(item.Id == episode.Id ? "is-current" : "") @(item.IsFinished ? "is-finished" : "")" asp-action="Index" asp-route-id="@item.Id" aria-current="@(item.Id == episode.Id ? "page" : null)">
-                                <span class="episode-thumb">
+                                <span class="ep-thumb">
                                     <img src="@item.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" />
                                     @if (item.Percent > 0)
                                     {
@@ -150,7 +184,7 @@
                                 </span>
                                 <span class="side-text">
                                     <strong>@item.EpisodeNumber. @item.Title</strong>
-                                    <span>@item.DurationSeconds.ToDuration()</span>
+                                    <span>@(item.DurationSeconds > 0 ? item.DurationSeconds.ToDuration() : "Treyler")</span>
                                 </span>
                                 @if (item.IsPremium)
                                 {

@@ -10,12 +10,14 @@ namespace AnimeStream.Buisnes.ViewModels.EpisodeVMs
         public int DurationSeconds { get; set; }
         public int ViewCount { get; set; }
         public bool IsPremium { get; set; }
+        public bool CanPreview { get; set; }
         public DateTime CreatedAt { get; set; }
         public int Position { get; set; }
         public bool IsFinished { get; set; }
 
         public int AnimeId { get; set; }
         public string AnimeTitle { get; set; } = null!;
+        public string Color { get; set; } = null!;
 
         public int Percent => IsFinished ? 100 : DurationSeconds > 0 ? Math.Min(100, Position * 100 / DurationSeconds) : 0;
     }

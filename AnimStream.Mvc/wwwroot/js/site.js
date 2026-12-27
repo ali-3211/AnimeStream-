@@ -1,5 +1,4 @@
 const csrfToken = document.querySelector("meta[name=csrf-token]").content;
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function showToast(text, isError) {
     const toast = document.createElement("p");
@@ -151,127 +150,6 @@ if (search) {
     });
 }
 
-const hero = document.getElementById("hero");
-
-if (hero) {
-    const slides = [...hero.querySelectorAll(".hero-slide")];
-    const picks = [...hero.querySelectorAll(".hero-pick")];
-    let current = 0;
-
-    function openSlide(index, x, y) {
-        const oldSlide = slides[current];
-        const newSlide = slides[index];
-
-        slides.forEach(slide => slide.classList.remove("is-leaving", "is-entering"));
-
-        if (oldSlide !== newSlide) {
-            oldSlide.classList.replace("is-active", "is-leaving");
-            oldSlide.setAttribute("aria-hidden", "true");
-        }
-
-        newSlide.style.setProperty("--x", x);
-        newSlide.style.setProperty("--y", y);
-        newSlide.setAttribute("aria-hidden", "false");
-        void newSlide.offsetWidth;
-        newSlide.classList.add("is-active", "is-entering");
-
-        picks.forEach((pick, i) => pick.classList.toggle("is-active", i === index));
-        current = index;
-    }
-
-    function openFromPick(index) {
-        const heroBox = hero.getBoundingClientRect();
-        const pickBox = picks[index].getBoundingClientRect();
-        openSlide(index, pickBox.left - heroBox.left + pickBox.width / 2 + "px", pickBox.top - heroBox.top + pickBox.height / 2 + "px");
-    }
-
-    picks.forEach((pick, i) => {
-        pick.addEventListener("click", () => {
-            if (i !== current)
-                openFromPick(i);
-        });
-        pick.querySelector(".hero-timer").addEventListener("animationend", () => {
-            if (!reducedMotion && slides.length > 1)
-                openFromPick((current + 1) % slides.length);
-        });
-    });
-
-    hero.addEventListener("mouseenter", () => hero.classList.add("is-paused"));
-    hero.addEventListener("mouseleave", () => {
-        hero.classList.remove("is-paused");
-        hero.style.setProperty("--mx", 0);
-        hero.style.setProperty("--my", 0);
-    });
-    hero.addEventListener("focusin", () => hero.classList.add("is-paused"));
-    hero.addEventListener("focusout", () => hero.classList.remove("is-paused"));
-
-    if (!reducedMotion && matchMedia("(hover: hover)").matches) {
-        hero.addEventListener("mousemove", e => {
-            hero.style.setProperty("--mx", (e.clientX / innerWidth - .5) * 2);
-            hero.style.setProperty("--my", (e.clientY / innerHeight - .5) * 2);
-        });
-    }
-
-    if (!sessionStorage.getItem("introShown")) {
-        sessionStorage.setItem("introShown", "1");
-        slides[0].classList.add("is-entering");
-    }
-}
-
-const topBox = document.getElementById("top");
-
-if (topBox) {
-    const images = [...topBox.querySelectorAll(".top-screen img")];
-    const items = [...topBox.querySelectorAll(".top-item")];
-    const screen = topBox.querySelector(".top-screen");
-    let current = 0;
-
-    function openImage(index) {
-        if (index === current)
-            return;
-
-        const itemBox = items[index].getBoundingClientRect();
-        const screenBox = screen.getBoundingClientRect();
-
-        images.forEach(image => image.classList.remove("is-old", "is-opening"));
-        images[current].classList.replace("is-active", "is-old");
-        images[index].style.setProperty("--x", "100%");
-        images[index].style.setProperty("--y", itemBox.top - screenBox.top + itemBox.height / 2 + "px");
-        images[index].classList.add("is-active", "is-opening");
-
-        items[current].classList.remove("is-active");
-        items[index].classList.add("is-active");
-        current = index;
-    }
-
-    items.forEach((item, i) => {
-        item.addEventListener("mouseenter", () => openImage(i));
-        item.addEventListener("focus", () => openImage(i));
-    });
-}
-
-const deal = document.querySelector(".deal");
-
-if (deal && !reducedMotion && deal.getBoundingClientRect().top > innerHeight) {
-    deal.classList.add("is-waiting");
-
-    [...deal.children].forEach((card, i) => {
-        card.style.setProperty("--dx", 120 - (i % 6) * 60 + "px");
-        card.style.setProperty("--delay", i * .05 + "s");
-    });
-
-    const observer = new IntersectionObserver(entries => {
-        if (!entries[0].isIntersecting)
-            return;
-
-        deal.classList.remove("is-waiting");
-        observer.disconnect();
-        setTimeout(() => [...deal.children].forEach(card => card.style.removeProperty("--delay")), 1500);
-    }, { threshold: .1 });
-
-    observer.observe(deal);
-}
-
 document.querySelectorAll(".tabs button").forEach(tab => {
     tab.addEventListener("click", () => {
         tab.parentElement.querySelectorAll("button").forEach(item => {
@@ -314,14 +192,11 @@ document.querySelectorAll("[data-favorite]").forEach(button => {
 
 document.addEventListener("click", e => {
     const card = e.target.closest(".card");
-    const oldPoster = document.querySelector(".details-poster");
 
-    if (!card)
+    if (!card || e.ctrlKey || e.metaKey)
         return;
 
-    if (oldPoster)
-        oldPoster.style.viewTransitionName = "none";
-
+    document.querySelectorAll(".hero-details .hero-poster").forEach(poster => poster.style.viewTransitionName = "none");
     card.querySelector(".card-poster").style.viewTransitionName = "poster";
 });
 
@@ -333,3 +208,130 @@ addEventListener("pageshow", e => {
     if (filter)
         filter.querySelectorAll("input, select").forEach(field => field.disabled = false);
 });
+
+document.addEventListener("error", e => {
+    if (e.target.tagName === "IMG" && !e.target.src.endsWith("/images/no-image.svg"))
+        e.target.src = "/images/no-image.svg";
+}, true);
+
+document.querySelectorAll(".slider").forEach(slider => {
+    const line = slider.querySelector(".slider-line");
+    const buttons = slider.querySelectorAll(".slider-btn");
+    let startX = 0, startScroll = 0, isDown = false, isDragged = false;
+
+    function checkButtons() {
+        buttons[0].disabled = line.scrollLeft < 8;
+        buttons[1].disabled = line.scrollLeft + line.clientWidth > line.scrollWidth - 8;
+    }
+
+    buttons.forEach(button => {
+        button.addEventListener("click", () => line.scrollBy({ left: button.dataset.slide * line.clientWidth * .8, behavior: "smooth" }));
+    });
+
+    line.addEventListener("scroll", checkButtons, { passive: true });
+    new ResizeObserver(checkButtons).observe(line);
+
+    line.addEventListener("pointerdown", e => {
+        if (e.pointerType !== "mouse" || e.button !== 0)
+            return;
+
+        isDown = true;
+        isDragged = false;
+        startX = e.clientX;
+        startScroll = line.scrollLeft;
+    });
+
+    addEventListener("pointermove", e => {
+        if (!isDown)
+            return;
+
+        if (Math.abs(e.clientX - startX) > 6) {
+            isDragged = true;
+            line.classList.add("is-dragging");
+        }
+
+        if (isDragged)
+            line.scrollLeft = startScroll - (e.clientX - startX);
+    });
+
+    addEventListener("pointerup", () => {
+        isDown = false;
+        line.classList.remove("is-dragging");
+    });
+
+    line.addEventListener("dragstart", e => e.preventDefault());
+    line.addEventListener("click", e => {
+        if (isDragged) {
+            e.preventDefault();
+            e.stopPropagation();
+            isDragged = false;
+        }
+    }, true);
+});
+
+document.querySelectorAll("[data-trailer]").forEach(button => {
+    button.addEventListener("click", () => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "dialog trailer";
+        dialog.innerHTML = '<iframe allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button type="button" class="icon-btn" aria-label="Bağla"><svg class="icon"><use href="#i-close" /></svg></button>';
+
+        const frame = dialog.querySelector("iframe");
+        frame.title = button.dataset.title + " treyleri";
+        frame.src = "https://www.youtube-nocookie.com/embed/" + button.dataset.trailer + "?autoplay=1&rel=0";
+
+        dialog.addEventListener("click", e => {
+            if (e.target === dialog || e.target.closest("button"))
+                dialog.close();
+        });
+        dialog.addEventListener("close", () => dialog.remove());
+
+        document.body.append(dialog);
+        dialog.showModal();
+    });
+});
+
+document.querySelectorAll("[data-random]").forEach(button => {
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+
+        try {
+            const response = await fetch("/Anime/Random");
+            if (!response.ok)
+                throw new Error("Anime tapılmadı");
+
+            const anime = await response.json();
+            location.href = "/Anime/Details/" + anime.id;
+        } catch (error) {
+            button.disabled = false;
+            showToast(error.message, true);
+        }
+    });
+});
+
+if (matchMedia("(hover: hover)").matches) {
+    document.querySelectorAll("a[data-preview]").forEach(link => {
+        const box = link.querySelector(".ep-thumb") || link;
+        let timer;
+
+        link.addEventListener("pointerenter", () => {
+            timer = setTimeout(() => {
+                const video = document.createElement("video");
+                video.muted = true;
+                video.loop = true;
+                video.playsInline = true;
+                video.src = link.dataset.preview;
+                box.append(video);
+                video.play().catch(() => video.remove());
+            }, 450);
+        });
+
+        link.addEventListener("pointerleave", () => {
+            clearTimeout(timer);
+            box.querySelectorAll("video").forEach(video => {
+                video.removeAttribute("src");
+                video.load();
+                video.remove();
+            });
+        });
+    });
+}

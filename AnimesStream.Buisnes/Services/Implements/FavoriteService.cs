@@ -27,6 +27,7 @@ namespace AnimeStream.Buisnes.Services.Implements
                     Description = x.Anime.Description,
                     PosterUrl = x.Anime.PosterUrl,
                     BannerUrl = x.Anime.BannerUrl,
+                    Color = x.Anime.Color,
                     ReleaseYear = x.Anime.ReleaseYear,
                     Rating = x.Anime.Rating,
                     ViewCount = x.Anime.ViewCount,

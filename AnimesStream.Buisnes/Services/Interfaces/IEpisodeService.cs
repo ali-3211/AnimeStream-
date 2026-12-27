@@ -7,6 +7,7 @@ namespace AnimeStream.Buisnes.Services.Interfaces
     public interface IEpisodeService
     {
         Task<List<SeasonVM>> GetListAsync(int animeId, string? userId);
+        Task<List<CalendarDayVM>> GetCalendarAsync();
         Task<AnimeSeasonsVM?> GetSeasonsAsync(int animeId);
         Task<Result> CreateSeasonAsync(SeasonFormVM vm);
         Task<Result> DeleteSeasonAsync(int id);

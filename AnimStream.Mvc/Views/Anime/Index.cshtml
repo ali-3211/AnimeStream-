@@ -1,7 +1,15 @@
 @model AnimeCatalogVM
 @{
-    ViewBag.Title = "Kataloq";
+    ViewBag.Title = "Animelər";
     var filter = Model.Filter;
+    var isTop = filter.Sort == "popular" || filter.Sort == "rating";
+    var sorts = new Dictionary<string, string>
+    {
+        [""] = "Ən yeni",
+        ["popular"] = "Ən çox baxılan",
+        ["rating"] = "Reytinq",
+        ["name"] = "A-Z"
+    };
     var query = new Dictionary<string, string>
     {
         ["search"] = filter.Search ?? "",
@@ -12,7 +20,11 @@
 }
 
 <section class="container page-top">
-    <h1 class="page-title">Kataloq</h1>
+    <div class="catalog-head">
+        <h1>Animelər</h1>
+        <p>@Model.Animes.TotalCount anime tapıldı</p>
+        <button type="button" class="btn btn-dark" data-random><svg class="icon"><use href="#i-dice" /></svg>Təsadüfi anime</button>
+    </div>
 
     <form class="filter" method="get" id="filter">
         <div class="filter-search">
@@ -23,9 +35,9 @@
             <label for="filterGenre">Janr</label>
             <select id="filterGenre" name="genreId">
                 <option value="">Hamısı</option>
-                @foreach (var genre in Model.Genres)
+                @foreach (var genre in Model.Genres.Where(x => x.AnimeCount > 0 || x.Id == filter.GenreId))
                 {
-                    <option value="@genre.Id" selected="@(genre.Id == filter.GenreId)">@genre.Name</option>
+                    <option value="@genre.Id" selected="@(genre.Id == filter.GenreId)">@genre.Name (@genre.AnimeCount)</option>
                 }
             </select>
         </div>
@@ -39,17 +51,17 @@
                 }
             </select>
         </div>
-        <div>
-            <label for="filterSort">Sıralama</label>
-            <select id="filterSort" name="sort">
-                <option value="">Ən yeni</option>
-                <option value="popular" selected="@(filter.Sort == "popular")">Ən çox baxılan</option>
-                <option value="rating" selected="@(filter.Sort == "rating")">Reytinq</option>
-                <option value="name" selected="@(filter.Sort == "name")">Ada görə</option>
-            </select>
-        </div>
-        <button class="btn btn-ghost" type="submit">Tap</button>
+        <input type="hidden" name="sort" value="@filter.Sort" />
+        <button class="btn" type="submit">Tap</button>
     </form>
+
+    <nav class="sorts" aria-label="Sıralama">
+        @foreach (var sort in sorts)
+        {
+            <a asp-action="Index" asp-route-search="@filter.Search" asp-route-genreId="@filter.GenreId" asp-route-status="@filter.Status" asp-route-sort="@(sort.Key == "" ? null : sort.Key)"
+               class="@((filter.Sort ?? "") == sort.Key ? "is-current" : "")">@sort.Value</a>
+        }
+    </nav>
 
     @if (Model.Animes.Items.Count == 0)
     {
@@ -61,11 +73,16 @@
     }
     else
     {
-        <p class="result-count">@Model.Animes.TotalCount anime tapıldı</p>
-        <div class="card-grid">
-            @foreach (var anime in Model.Animes.Items)
+        <div class="card-grid @(isTop ? "is-top" : "")">
+            @for (int i = 0; i < Model.Animes.Items.Count; i++)
             {
-                <partial name="_AnimeCard" model="anime" />
+                <div class="ranked">
+                    <partial name="_AnimeCard" model="Model.Animes.Items[i]" />
+                    @if (isTop)
+                    {
+                        <span class="ranked-number">@((Model.Animes.Page - 1) * 18 + i + 1)</span>
+                    }
+                </div>
             }
         </div>
         <partial name="_Pagination" model="(Model.Animes.Page, Model.Animes.TotalPages, query)" />

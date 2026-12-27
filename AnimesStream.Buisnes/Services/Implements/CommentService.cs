@@ -26,6 +26,7 @@ namespace AnimeStream.Buisnes.Services.Implements
                     Id = x.Id,
                     ParentCommentId = x.ParentCommentId,
                     Content = x.Content,
+                    VideoSecond = x.VideoSecond,
                     UserId = x.AppUserId,
                     UserName = x.AppUser.UserName!,
                     AvatarUrl = x.AppUser.AvatarUrl,
@@ -50,6 +51,7 @@ namespace AnimeStream.Buisnes.Services.Implements
             var comment = new Comment
             {
                 Content = vm.Content.Trim(),
+                VideoSecond = vm.VideoSecond,
                 EpisodeId = vm.EpisodeId,
                 AppUserId = userId
             };
@@ -75,6 +77,7 @@ namespace AnimeStream.Buisnes.Services.Implements
                 Id = comment.Id,
                 ParentCommentId = comment.ParentCommentId,
                 Content = comment.Content,
+                VideoSecond = comment.VideoSecond,
                 UserId = userId,
                 UserName = user.UserName!,
                 AvatarUrl = user.AvatarUrl,

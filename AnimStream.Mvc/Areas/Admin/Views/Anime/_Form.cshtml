@@ -5,6 +5,8 @@
 }
 
 <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+<input type="hidden" asp-for="PosterUrl" />
+<input type="hidden" asp-for="BannerUrl" />
 <div class="form-cols">
     <div>
         <div class="field">
@@ -60,6 +62,21 @@
             </div>
             <span asp-validation-for="GenreIds"></span>
         </fieldset>
+        <div class="field">
+            <label asp-for="Color">Animenin rəngi</label>
+            <span class="color-row">
+                <input asp-for="Color" type="color" />
+                <button type="button" class="btn btn-small btn-ghost" data-pick-color>Posterdən götür</button>
+            </span>
+            <small>Posterin arxasındakı işığın rəngi</small>
+            <span asp-validation-for="Color"></span>
+        </div>
+        <div class="field">
+            <label asp-for="TrailerId">YouTube treyler kodu</label>
+            <input asp-for="TrailerId" placeholder="RIyb52EMx8c" />
+            <small>youtube.com/watch?v= hissəsindən sonra gələn 11 simvol, boş qala bilər</small>
+            <span asp-validation-for="TrailerId"></span>
+        </div>
         <label class="check"><input asp-for="IsFeatured" /> Ana səhifədə böyük göstər (banner lazımdır)</label>
     </div>
     <div>

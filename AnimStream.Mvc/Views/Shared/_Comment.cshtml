@@ -1,11 +1,15 @@
 @model CommentVM
 
-<li class="comment" data-comment="@Model.Id">
+<li class="comment" data-comment="@Model.Id" data-second="@Model.VideoSecond">
     <partial name="_Avatar" model="(Model.AvatarUrl, Model.UserName)" />
     <div class="comment-body">
         <p class="comment-head">
             <strong>@Model.UserName</strong>
             <span>@Model.CreatedAt.ToTimeAgo()</span>
+            @if (Model.VideoSecond != null)
+            {
+                <button type="button" data-time="@Model.VideoSecond" aria-label="Videoda bu ana keç">@Model.VideoSecond.Value.ToDuration()</button>
+            }
         </p>
         <p class="comment-text">@Model.Content</p>
         <p class="comment-actions">

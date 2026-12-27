@@ -11,6 +11,8 @@ namespace AnimeStream.Buisnes.Services.Interfaces
         Task<AnimeCatalogVM> GetCatalogAsync(AnimeFilterVM filter);
         Task<AnimeDetailsVM?> GetDetailsAsync(int id, string? userId);
         Task<List<AnimeSearchVM>> SearchAsync(string? search);
+        Task<AnimeCardVM?> GetRandomAsync(int? exceptId);
+        Task<List<string>> GetWallAsync();
         Task<PaginatedVM<AnimeListVM>> GetListAsync(string? search, int page);
         Task<AnimeFormVM?> GetForUpdateAsync(int id);
         Task<Result> CreateAsync(AnimeFormVM vm);

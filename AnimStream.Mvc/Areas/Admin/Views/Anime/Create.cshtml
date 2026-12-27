@@ -7,6 +7,15 @@
     <h1>Yeni anime</h1>
 </div>
 
+<section class="panel anilist" id="anilist">
+    <h2>AniList-dən gətir</h2>
+    <form class="admin-search">
+        <input type="search" placeholder="Animenin ingiliscə adı, məsələn Naruto" aria-label="AniList-də axtar" required minlength="2" />
+        <button class="btn btn-small" type="submit">Tap</button>
+    </form>
+    <ul></ul>
+</section>
+
 <form method="post" asp-action="Create" enctype="multipart/form-data" class="form panel">
     <partial name="_Form" model="Model" />
     <button class="btn" type="submit">Əlavə et</button>

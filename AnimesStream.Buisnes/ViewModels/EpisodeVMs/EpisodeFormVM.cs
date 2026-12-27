@@ -17,6 +17,9 @@ namespace AnimeStream.Buisnes.ViewModels.EpisodeVMs
         [StringLength(150, ErrorMessage = "Ad ən çox 150 simvol ola bilər")]
         public string Title { get; set; } = null!;
 
+        [RegularExpression("^[a-zA-Z0-9_-]{11}$", ErrorMessage = "YouTube kodu 11 simvoldur, məsələn RIyb52EMx8c")]
+        public string? YouTubeId { get; set; }
+
         public bool IsPremium { get; set; }
 
         [Range(0, 86400, ErrorMessage = "Müddət düzgün deyil")]

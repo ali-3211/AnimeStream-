@@ -20,6 +20,7 @@ namespace AnimeStream.Buisnes
             services.AddScoped<IFavoriteService, FavoriteService>();
             services.AddScoped<IMembershipService, MembershipService>();
             services.AddScoped<IDashboardService, DashboardService>();
+            services.AddHttpClient<IAniListService, AniListService>(client => client.Timeout = TimeSpan.FromSeconds(10));
 
             return services;
         }

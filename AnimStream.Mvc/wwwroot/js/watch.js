@@ -11,6 +11,10 @@ function setIcon(button, name) {
 }
 
 const player = document.getElementById("player");
+const commentList = document.getElementById("commentList");
+let sendDanmaku = null;
+let getVideoTime = null;
+let goToTime = null;
 
 if (player) {
     const video = player.querySelector("video");
@@ -28,6 +32,12 @@ if (player) {
     const muteBtn = player.querySelector("[data-action=mute]");
     const speedBtn = player.querySelector("[data-action=speed]");
     const speeds = [1, 1.25, 1.5, 2, 0.75];
+    const danmaku = document.getElementById("danmaku");
+    const danmakuBtn = player.querySelector("[data-action=danmaku]");
+    const theatreBtn = player.querySelector("[data-action=theatre]");
+    const marks = player.querySelector(".player-marks");
+    const nowText = document.querySelector("[data-now]");
+    const glow = document.getElementById("playerGlow").getContext("2d");
 
     let idleTimer;
     let nextTimer;
@@ -79,6 +89,74 @@ if (player) {
             video.webkitEnterFullscreen();
     }
 
+    function flyText(text, isMine) {
+        if (reducedMotion || danmakuBtn.getAttribute("aria-pressed") === "false")
+            return;
+
+        const item = document.createElement("span");
+        item.textContent = text.length > 60 ? text.slice(0, 60) + "..." : text;
+        item.classList.toggle("is-mine", isMine);
+        danmaku.append(item);
+
+        const lanes = Math.max(1, Math.floor(danmaku.clientHeight / (item.offsetHeight * 1.5)));
+        const used = [...danmaku.children].filter(x => x !== item).map(x => Number(x.dataset.lane));
+        const free = Array.from({ length: lanes }, (_, i) => i).filter(i => !used.includes(i));
+        const lane = free.length > 0 ? free[0] : Math.floor(Math.random() * lanes);
+        item.dataset.lane = lane;
+        item.style.top = lane * item.offsetHeight * 1.5 + "px";
+
+        const distance = danmaku.clientWidth + item.offsetWidth;
+        item.animate([{ transform: "none" }, { transform: "translateX(-" + distance + "px)" }], { duration: 5200 + distance * 1.4 })
+            .finished.then(() => item.remove());
+    }
+
+    function getTimedComments() {
+        return [...commentList.querySelectorAll("[data-second]")].filter(x => x.dataset.second !== "");
+    }
+
+    function checkDanmaku(from, to) {
+        getTimedComments()
+            .filter(x => Number(x.dataset.second) > from && Number(x.dataset.second) <= to)
+            .forEach(x => flyText(x.querySelector(".comment-text").textContent, false));
+    }
+
+    function drawMarks() {
+        marks.replaceChildren();
+
+        if (!video.duration)
+            return;
+
+        getTimedComments().forEach(x => {
+            const mark = document.createElement("i");
+            mark.style.left = Math.min(100, x.dataset.second / video.duration * 100) + "%";
+            marks.append(mark);
+        });
+    }
+
+    function drawGlow() {
+        if (video.readyState >= 2)
+            glow.drawImage(video, 0, 0, 32, 18);
+    }
+
+    function toggleTheatre() {
+        const isOn = document.body.classList.toggle("is-theatre");
+        theatreBtn.setAttribute("aria-pressed", isOn);
+        scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    sendDanmaku = text => {
+        flyText(text, true);
+        drawMarks();
+    };
+    getVideoTime = () => Math.floor(video.currentTime);
+    goToTime = time => {
+        goTo(time);
+        lastTime = time;
+        checkDanmaku(time - 1, time);
+        player.scrollIntoView({ block: "center", behavior: "smooth" });
+        video.play().catch(() => { });
+    };
+
     function saveProgress() {
         if (!player.dataset.logged || !video.duration || video.currentTime < 1)
             return;
@@ -128,6 +206,7 @@ if (player) {
             resume.hidden = true;
 
         lastTime = video.currentTime;
+        drawMarks();
     }
 
     if (video.readyState > 0)
@@ -136,6 +215,11 @@ if (player) {
         video.addEventListener("loadedmetadata", loadInfo, { once: true });
 
     video.addEventListener("play", () => {
+        if (!player.classList.contains("is-started")) {
+            const box = player.getBoundingClientRect();
+            burst(box.left + box.width / 2, box.top + box.height / 2, "#e11d2a", 260, 26);
+        }
+
         player.classList.add("is-started");
         setIcon(playBtn, "pause");
         playBtn.setAttribute("aria-label", "Dayandır");
@@ -152,10 +236,16 @@ if (player) {
 
     video.addEventListener("timeupdate", () => {
         const step = video.currentTime - lastTime;
+
+        if (step > 0 && step < 2) {
+            watchedSeconds += step;
+            checkDanmaku(lastTime, video.currentTime);
+        }
+
         lastTime = video.currentTime;
 
-        if (step > 0 && step < 2)
-            watchedSeconds += step;
+        if (nowText)
+            nowText.textContent = formatTime(video.currentTime);
 
         if (!isViewed && watchedSeconds > 5) {
             isViewed = true;
@@ -223,6 +313,15 @@ if (player) {
                 else
                     video.muted = !video.muted;
                 break;
+            case "danmaku": {
+                const isOn = danmakuBtn.getAttribute("aria-pressed") === "false";
+                danmakuBtn.setAttribute("aria-pressed", isOn);
+                danmaku.hidden = !isOn;
+                break;
+            }
+            case "theatre":
+                toggleTheatre();
+                break;
             case "speed":
                 video.playbackRate = speeds[(speeds.indexOf(video.playbackRate) + 1) % speeds.length];
                 speedBtn.textContent = video.playbackRate + "x";
@@ -272,12 +371,21 @@ if (player) {
             toggleFull();
         else if (key === "m")
             video.muted = !video.muted;
+        else if (key === "t")
+            toggleTheatre();
         else
             return;
 
         e.preventDefault();
         wake();
     });
+
+    video.addEventListener("loadeddata", drawGlow);
+    video.addEventListener("seeked", drawGlow);
+    setInterval(() => {
+        if (!video.paused && !document.hidden)
+            drawGlow();
+    }, 180);
 
     const savedVolume = localStorage.getItem("volume");
     if (savedVolume !== null)
@@ -298,6 +406,11 @@ document.querySelectorAll("[data-like]").forEach(button => {
             button.classList.toggle("is-bursting", data.isLiked);
             button.setAttribute("aria-pressed", data.isLiked);
             button.querySelector("[data-count]").textContent = data.count;
+
+            if (data.isLiked) {
+                const box = button.getBoundingClientRect();
+                burst(box.left + 32, box.top + box.height / 2, "#e11d2a", 120, 18);
+            }
         } catch (error) {
             showToast(error.message, true);
         }
@@ -307,7 +420,6 @@ document.querySelectorAll("[data-like]").forEach(button => {
 });
 
 const comments = document.getElementById("comments");
-const commentList = document.getElementById("commentList");
 const commentForm = document.getElementById("commentForm");
 
 function updateCommentCount() {
@@ -324,6 +436,9 @@ async function sendComment(form, parentId) {
     if (parentId)
         data.ParentCommentId = parentId;
 
+    if (getVideoTime && getVideoTime() > 0)
+        data.VideoSecond = getVideoTime();
+
     button.disabled = true;
 
     try {
@@ -333,7 +448,12 @@ async function sendComment(form, parentId) {
 
         const box = document.createElement("template");
         box.innerHTML = (await response.text()).trim();
+        const sentText = text.value.trim();
         text.value = "";
+
+        if (sendDanmaku && data.VideoSecond)
+            setTimeout(() => sendDanmaku(sentText));
+
         return box.content.firstElementChild;
     } catch (error) {
         showToast(error.message, true);
@@ -359,6 +479,10 @@ if (commentForm) {
 commentList.addEventListener("click", async e => {
     const replyBtn = e.target.closest("[data-reply]");
     const deleteBtn = e.target.closest("[data-delete]");
+    const timeBtn = e.target.closest("[data-time]");
+
+    if (timeBtn && goToTime)
+        goToTime(Number(timeBtn.dataset.time));
 
     if (replyBtn)
         openReply(replyBtn);

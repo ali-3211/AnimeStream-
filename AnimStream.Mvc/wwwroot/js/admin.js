@@ -37,6 +37,114 @@ function showPreview(input) {
     }
 }
 
+const aniList = document.getElementById("anilist");
+
+if (aniList) {
+    const list = aniList.querySelector("ul");
+    const form = document.querySelector("form.form");
+    const field = name => form.querySelector("[name=" + name + "]");
+
+    aniList.querySelector("form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const button = e.target.querySelector("button");
+        button.disabled = true;
+
+        try {
+            const response = await fetch("/Admin/Anime/Find?search=" + encodeURIComponent(e.target.querySelector("input").value));
+            const data = await response.json();
+            if (!response.ok)
+                throw new Error(data.message);
+
+            list.replaceChildren(...data.map(createItem));
+            if (data.length === 0)
+                showToast("Belə anime tapılmadı", true);
+        } catch (error) {
+            showToast(error.message || "Axtarış alınmadı", true);
+        }
+
+        button.disabled = false;
+    });
+
+    function createItem(anime) {
+        const item = document.createElement("li");
+        item.innerHTML = '<button type="button"><img alt="" /><strong></strong><small></small></button>';
+        item.querySelector("img").src = anime.posterUrl;
+        item.querySelector("strong").textContent = anime.title;
+        item.querySelector("small").textContent = anime.releaseYear || "";
+        item.querySelector("button").addEventListener("click", () => fillForm(anime));
+        return item;
+    }
+
+    function fillForm(anime) {
+        const statuses = { 1: "Ongoing", 2: "Completed", 3: "Upcoming" };
+
+        field("Title").value = anime.title;
+        field("ReleaseYear").value = anime.releaseYear || field("ReleaseYear").value;
+        field("Rating").value = anime.rating;
+        field("Status").value = statuses[anime.status];
+        field("Color").value = anime.color;
+        field("TrailerId").value = anime.trailerId || "";
+        field("PosterUrl").value = anime.posterUrl;
+        field("BannerUrl").value = anime.bannerUrl || "";
+
+        [[".drop-poster img", anime.posterUrl], [".drop-banner img", anime.bannerUrl]].forEach(([name, url]) => {
+            const image = form.querySelector(name);
+            image.hidden = !url;
+            if (url)
+                image.src = url;
+        });
+
+        form.querySelectorAll("[name=GenreIds]").forEach(input => {
+            input.checked = anime.genres.includes(input.nextElementSibling.textContent);
+        });
+
+        const studio = [...field("StudioId").options].find(x => anime.studio && x.textContent.toLowerCase() === anime.studio.toLowerCase());
+        field("StudioId").value = studio ? studio.value : "0";
+
+        if (!studio && anime.studio)
+            showToast("\"" + anime.studio + "\" studiyası siyahıda yoxdur, əvvəl Studiyalar bölməsində əlavə et", true);
+
+        field("Description").focus();
+    }
+}
+
+const colorBtn = document.querySelector("[data-pick-color]");
+
+if (colorBtn) {
+    const poster = document.querySelector(".drop-poster img");
+    poster.crossOrigin = poster.src.startsWith("http") && !poster.src.startsWith(location.origin) ? "anonymous" : null;
+    const color = document.querySelector("[name=Color]");
+
+    colorBtn.addEventListener("click", () => {
+        if (poster.hidden) {
+            showToast("Əvvəl poster seç", true);
+            return;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 40;
+        const context = canvas.getContext("2d");
+        context.drawImage(poster, 0, 0, 40, 40);
+
+        const pixels = context.getImageData(0, 0, 40, 40).data;
+        const groups = {};
+
+        for (let i = 0; i < pixels.length; i += 4) {
+            const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+            const max = Math.max(r, g, b);
+            const score = (max - Math.min(r, g, b)) * max / 255;
+            const key = [r >> 5, g >> 5, b >> 5].join();
+
+            groups[key] = groups[key] || { score: 0, r, g, b };
+            groups[key].score += score > 40 ? score : 0;
+        }
+
+        const best = Object.values(groups).sort((a, b) => b.score - a.score)[0];
+        const scale = 255 / Math.max(best.r, best.g, best.b, 1);
+        color.value = "#" + [best.r, best.g, best.b].map(x => Math.round(Math.min(255, x * scale)).toString(16).padStart(2, "0")).join("");
+    });
+}
+
 const episodeForm = document.getElementById("episodeForm");
 
 if (episodeForm) {
@@ -99,8 +207,8 @@ if (episodeForm) {
         e.preventDefault();
         errorBox.hidden = true;
 
-        if (episodeForm.dataset.new && videoInput.files.length === 0) {
-            showError("Video faylı seç");
+        if (episodeForm.dataset.new && videoInput.files.length === 0 && !episodeForm.querySelector("[name=YouTubeId]").value) {
+            showError("Video faylı seç və ya YouTube kodunu yaz");
             return;
         }
 

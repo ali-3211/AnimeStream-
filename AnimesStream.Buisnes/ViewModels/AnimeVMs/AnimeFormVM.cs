@@ -25,6 +25,13 @@ namespace AnimeStream.Buisnes.ViewModels.AnimeVMs
         [EnumDataType(typeof(AnimeStatus), ErrorMessage = "Status seç")]
         public AnimeStatus Status { get; set; } = AnimeStatus.Ongoing;
 
+        [Required(ErrorMessage = "Rəng seç")]
+        [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Rəng #ff2b4e formatında olmalıdır")]
+        public string Color { get; set; } = "#ff2b4e";
+
+        [RegularExpression("^[a-zA-Z0-9_-]{11}$", ErrorMessage = "YouTube kodu 11 simvoldur, məsələn RIyb52EMx8c")]
+        public string? TrailerId { get; set; }
+
         public bool IsFeatured { get; set; }
 
         [Range(1, int.MaxValue, ErrorMessage = "Studiya seç")]

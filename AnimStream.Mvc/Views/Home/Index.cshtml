@@ -6,42 +6,51 @@
 @if (Model.Featured.Count > 0)
 {
     <section class="hero" id="hero" aria-label="Seçilmiş animelər">
-        <div class="hero-slides">
-            @for (int i = 0; i < Model.Featured.Count; i++)
-            {
-                var anime = Model.Featured[i];
-                <article class="hero-slide @(i == 0 ? "is-active" : "")" aria-hidden="@(i == 0 ? "false" : "true")">
-                    <span class="hero-sun"></span>
-                    <div class="hero-image">
-                        <img src="@anime.BannerUrl" alt="" width="1920" height="1080" fetchpriority="@(i == 0 ? "high" : "low")" />
-                    </div>
-                    <div class="container hero-content">
-                        <h2 class="hero-title">@anime.Title</h2>
-                        <p class="hero-info">
-                            <span class="rating"><svg class="icon"><use href="#i-star" /></svg>@anime.Rating.ToString("0.0")</span>
+        @for (int i = 0; i < Model.Featured.Count; i++)
+        {
+            var anime = Model.Featured[i];
+            <article class="hero-slide @(i == 0 ? "is-active" : "")" style="--glow:@anime.Color" inert="@(i != 0)">
+                <img class="hero-bg" src="@anime.BannerUrl" alt="" fetchpriority="@(i == 0 ? "high" : "low")" />
+                <div class="container hero-row">
+                    <div class="hero-text">
+                        <h2>@anime.Title</h2>
+                        <p class="tags">
+                            <span class="tag-gold">@anime.Rating.ToString("0.0")</span>
                             <span>@anime.ReleaseYear</span>
-                            <span>@string.Join(", ", anime.Genres)</span>
+                            <span>@anime.EpisodeCount bölüm</span>
                         </p>
-                        <p class="hero-text">@anime.Description</p>
+                        <p class="hero-description">@anime.Description</p>
+                        <p class="tags">
+                            @foreach (var genre in anime.Genres.Take(4))
+                            {
+                                <span>@genre</span>
+                            }
+                        </p>
                         <p class="hero-buttons">
                             @if (anime.FirstEpisodeId != null)
                             {
-                                <a class="btn" asp-controller="Watch" asp-action="Index" asp-route-id="@anime.FirstEpisodeId"><svg class="icon"><use href="#i-play" /></svg>İzləməyə başla</a>
+                                <a class="btn" asp-controller="Watch" asp-action="Index" asp-route-id="@anime.FirstEpisodeId"><svg class="icon"><use href="#i-play" /></svg>İzlə</a>
+                            }
+                            @if (anime.TrailerId != null)
+                            {
+                                <button type="button" class="btn btn-ghost" data-trailer="@anime.TrailerId" data-title="@anime.Title">Treyler</button>
                             }
                             <a class="btn btn-ghost" asp-controller="Anime" asp-action="Details" asp-route-id="@anime.Id">Ətraflı</a>
                         </p>
                     </div>
-                </article>
-            }
-        </div>
-
-        <div class="hero-picker container" role="group" aria-label="Anime seç">
+                    <a class="hero-poster" data-tilt asp-controller="Anime" asp-action="Details" asp-route-id="@anime.Id" tabindex="-1" aria-hidden="true">
+                        <span class="card-3d"><img src="@anime.PosterUrl" alt="" width="460" height="650" /><span class="card-foil"></span></span>
+                    </a>
+                </div>
+            </article>
+        }
+        <canvas id="heroAir" class="hero-air" aria-hidden="true"></canvas>
+        <button type="button" class="hero-arrow" data-hero="-1" aria-label="Əvvəlki anime"><svg class="icon"><use href="#i-left" /></svg></button>
+        <button type="button" class="hero-arrow" data-hero="1" aria-label="Növbəti anime"><svg class="icon"><use href="#i-right" /></svg></button>
+        <div class="hero-dots container">
             @for (int i = 0; i < Model.Featured.Count; i++)
             {
-                <button type="button" class="hero-pick @(i == 0 ? "is-active" : "")" data-slide="@i" aria-label="@Model.Featured[i].Title">
-                    <img src="@Model.Featured[i].PosterUrl" alt="" width="80" height="120" />
-                    <span class="hero-timer"></span>
-                </button>
+                <button type="button" class="@(i == 0 ? "is-active" : "")" aria-label="@Model.Featured[i].Title"><i></i></button>
             }
         </div>
     </section>
@@ -49,9 +58,9 @@
 
 @if (Model.Continue.Count > 0)
 {
-    <section class="section container">
-        <h2 class="section-title">Qaldığın yerdən davam et</h2>
-        <div class="episode-grid episode-grid-small">
+    <section class="row container">
+        <div class="row-head"><h2>Qaldığın yerdən davam et</h2></div>
+        <div class="latest">
             @foreach (var episode in Model.Continue)
             {
                 <partial name="_EpisodeCard" model="episode" />
@@ -62,80 +71,115 @@
 
 @if (Model.Popular.Count > 0)
 {
-    <section class="section container">
-        <h2 class="section-title">Ən çox baxılanlar</h2>
-        <div class="top" id="top">
-            <div class="top-screen" aria-hidden="true">
-                @foreach (var anime in Model.Popular)
-                {
-                    <img src="@(anime.BannerUrl ?? anime.PosterUrl)" alt="" width="1920" height="1080" loading="lazy" class="@(anime == Model.Popular[0] ? "is-active" : "")" />
-                }
-            </div>
-            <ol class="top-list">
+    <section class="row container">
+        <div class="row-head">
+            <h2>Ən çox baxılanlar</h2>
+            <a class="more" asp-controller="Anime" asp-action="Index" asp-route-sort="popular">Hamısına bax</a>
+        </div>
+        <div class="slider">
+            <button type="button" class="slider-btn" data-slide="-1" aria-label="Geri"><svg class="icon"><use href="#i-left" /></svg></button>
+            <div class="slider-line">
                 @for (int i = 0; i < Model.Popular.Count; i++)
                 {
-                    <li>
-                        <a class="top-item @(i == 0 ? "is-active" : "")" asp-controller="Anime" asp-action="Details" asp-route-id="@Model.Popular[i].Id">
-                            <span class="top-number">@(i + 1)</span>
-                            <span class="top-name">@Model.Popular[i].Title</span>
-                            <span class="top-views">@Model.Popular[i].ViewCount.ToShortNumber() baxış</span>
-                        </a>
-                    </li>
+                    <div class="ranked">
+                        <partial name="_AnimeCard" model="Model.Popular[i]" />
+                        <span class="ranked-number" aria-label="@(i + 1). yer">@(i + 1)</span>
+                    </div>
                 }
-            </ol>
+            </div>
+            <button type="button" class="slider-btn" data-slide="1" aria-label="İrəli"><svg class="icon"><use href="#i-right" /></svg></button>
         </div>
     </section>
 }
 
 @if (Model.NewEpisodes.Count > 0)
 {
-    <section class="section container">
-        <h2 class="section-title">Yeni bölümlər</h2>
-        <div class="episode-grid">
+    <section class="row container">
+        <div class="row-head"><h2>Son əlavə olunan bölümlər</h2></div>
+        <div class="latest" data-reveal>
             @foreach (var episode in Model.NewEpisodes)
             {
                 <partial name="_EpisodeCard" model="episode" />
             }
         </div>
-    </section>
-}
-
-@if (Model.Genres.Any(x => x.AnimeCount > 0))
-{
-    <section class="section container">
-        <h2 class="section-title">Janra görə seç</h2>
-        <div class="genres">
-            @foreach (var genre in Model.Genres.Where(x => x.AnimeCount > 0))
-            {
-                <a class="genre" asp-controller="Anime" asp-action="Index" asp-route-genreId="@genre.Id">
-                    <span class="genre-name">@genre.Name</span>
-                    <span class="genre-count">@genre.AnimeCount anime</span>
-                </a>
-            }
-        </div>
+        <p class="row-more"><a class="btn" asp-controller="Anime" asp-action="Calendar">Daha çox</a></p>
     </section>
 }
 
 @if (Model.NewAnimes.Count > 0)
 {
-    <section class="section container">
-        <div class="section-head">
-            <h2 class="section-title">Yeni əlavə olunanlar</h2>
-            <a class="link" asp-controller="Anime" asp-action="Index">Hamısına bax</a>
+    <section class="row container">
+        <div class="row-head">
+            <h2>Yeni animelər</h2>
+            <a class="more" asp-controller="Anime" asp-action="Index">Hamısına bax</a>
         </div>
-        <div class="card-grid deal">
-            @foreach (var anime in Model.NewAnimes)
-            {
-                <partial name="_AnimeCard" model="anime" />
-            }
+        <div class="slider">
+            <button type="button" class="slider-btn" data-slide="-1" aria-label="Geri"><svg class="icon"><use href="#i-left" /></svg></button>
+            <div class="slider-line">
+                @foreach (var anime in Model.NewAnimes)
+                {
+                    <partial name="_AnimeCard" model="anime" />
+                }
+            </div>
+            <button type="button" class="slider-btn" data-slide="1" aria-label="İrəli"><svg class="icon"><use href="#i-right" /></svg></button>
         </div>
     </section>
 }
 else
 {
-    <section class="section container empty">
+    <section class="container empty page-top">
         <h2>Hələ anime yoxdur</h2>
         <p>Admin paneldən ilk animeni əlavə et, burada görünəcək.</p>
+    </section>
+}
+
+@if (Model.Popular.Any(x => x.FirstEpisodeId != null))
+{
+    <section class="gacha" id="gacha">
+        <span class="gacha-rays"></span>
+        <div class="container">
+            <h2>Nə izləyəcəyini bilmirsən?</h2>
+            <p class="gacha-text">Üç kartdan birini çək, bu axşamın animesini o seçsin.</p>
+            <div class="gacha-table">
+                @for (int i = 0; i < 3; i++)
+                {
+                    <button type="button" class="gacha-card" aria-label="@(i + 1). kartı çək">
+                        <span class="gacha-inner card-3d">
+                            <span class="gacha-back"><b class="logo">A</b></span>
+                            <span class="gacha-front"></span>
+                        </span>
+                    </button>
+                }
+            </div>
+            <div class="gacha-result" id="gachaResult" aria-live="polite" hidden>
+                <h3></h3>
+                <p></p>
+                <div>
+                    <a class="btn" data-watch href="#"><svg class="icon"><use href="#i-play" /></svg>İzlə</a>
+                    <button type="button" class="btn btn-ghost" data-again>Yenə çək</button>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@foreach (var genre in Model.GenreRows)
+{
+    <section class="row container">
+        <div class="row-head">
+            <h2>@genre.Name</h2>
+            <a class="more" asp-controller="Anime" asp-action="Index" asp-route-genreId="@genre.Id">Hamısına bax</a>
+        </div>
+        <div class="slider">
+            <button type="button" class="slider-btn" data-slide="-1" aria-label="Geri"><svg class="icon"><use href="#i-left" /></svg></button>
+            <div class="slider-line">
+                @foreach (var anime in genre.Animes)
+                {
+                    <partial name="_AnimeCard" model="anime" />
+                }
+            </div>
+            <button type="button" class="slider-btn" data-slide="1" aria-label="İrəli"><svg class="icon"><use href="#i-right" /></svg></button>
+        </div>
     </section>
 }
 
@@ -146,9 +190,18 @@ else
             <div>
                 <h2>Bütün bölümlər premium ilə açıqdır</h2>
                 <p>Premium işarəli bölümlərin hamısını izlə. Aylıq, 3 aylıq və illik plan var, abunə öz-özünə uzanmır.</p>
-                <a class="btn btn-dark" asp-controller="Membership" asp-action="Index">Planlara bax</a>
+                <a class="btn btn-white" asp-controller="Membership" asp-action="Index">Planlara bax</a>
             </div>
-            <span class="premium-sun" aria-hidden="true"></span>
+            <div class="premium-fan" aria-hidden="true">
+                @foreach (var anime in Model.Popular.Take(5))
+                {
+                    <img src="@anime.PosterUrl" alt="" width="460" height="650" loading="lazy" />
+                }
+            </div>
         </div>
     </section>
+}
+
+@section Scripts {
+    <script src="~/js/home.js" asp-append-version="true"></script>
 }

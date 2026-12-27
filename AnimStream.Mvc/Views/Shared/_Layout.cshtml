@@ -5,6 +5,7 @@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var user = await UserManager.GetUserAsync(User);
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
 }
 <!DOCTYPE html>
 <html lang="az">
@@ -13,14 +14,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@(ViewBag.Title == null ? "AnimeStream" : ViewBag.Title + " | AnimeStream")</title>
     <meta name="description" content="@(ViewBag.Description ?? "Azərbaycan dilində anime izləmə saytı")" />
-    <meta name="theme-color" content="#151a4f" />
+    <meta name="theme-color" content="#000000" />
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Potta+One&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght,CRSV,SHRP@@-12,900,0,100&family=Roboto:wght@@400;500;700;900&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    @await RenderSectionAsync("Styles", false)
+    @await RenderSectionAsync("Head", false)
 </head>
 <body class="@ViewBag.BodyClass">
     <partial name="_Icons" />
@@ -36,7 +37,8 @@
 
             <nav class="nav" id="nav">
                 <a asp-controller="Home" asp-action="Index" class="@(controller == "Home" ? "is-current" : "")">Ana səhifə</a>
-                <a asp-controller="Anime" asp-action="Index" class="@(controller == "Anime" ? "is-current" : "")">Kataloq</a>
+                <a asp-controller="Anime" asp-action="Index" class="@(controller == "Anime" && action != "Calendar" ? "is-current" : "")">Animelər</a>
+                <a asp-controller="Anime" asp-action="Calendar" class="@(action == "Calendar" ? "is-current" : "")">Təqvim</a>
                 @if (user != null)
                 {
                     <a asp-controller="Favorite" asp-action="Index" class="@(controller == "Favorite" ? "is-current" : "")">Siyahım</a>
@@ -86,17 +88,28 @@
 
     <footer class="footer">
         <div class="container footer-row">
-            <a class="logo" asp-controller="Home" asp-action="Index">AnimeStream</a>
-            <p>Anime sevənlər üçün Azərbaycan dilində izləmə saytı.</p>
-            <nav aria-label="Alt menyu">
-                <a asp-controller="Anime" asp-action="Index">Kataloq</a>
+            <div>
+                <a class="logo" asp-controller="Home" asp-action="Index">AnimeStream</a>
+                <p>Anime sevənlər üçün Azərbaycan dilində izləmə saytı.</p>
+            </div>
+            <nav aria-label="Sayt">
+                <h2>Sayt</h2>
+                <a asp-controller="Anime" asp-action="Index">Animelər</a>
+                <a asp-controller="Anime" asp-action="Calendar">Təqvim</a>
                 <a asp-controller="Membership" asp-action="Index">Premium</a>
-                <a asp-controller="Account" asp-action="Profile">Hesabım</a>
             </nav>
+            <nav aria-label="Hesab">
+                <h2>Hesab</h2>
+                <a asp-controller="Account" asp-action="Profile">Profil</a>
+                <a asp-controller="Favorite" asp-action="Index">Siyahım</a>
+            </nav>
+            <p>Bu, kommersiya məqsədi olmayan layihədir. Poster və məlumatlar AniList-dən götürülüb, bölümlərin yerində rəsmi treylerlər göstərilir.</p>
         </div>
     </footer>
 
     <partial name="_Toast" />
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <script src="~/js/effects.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", false)
 </body>

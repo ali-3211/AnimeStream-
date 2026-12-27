@@ -11,6 +11,8 @@ namespace AnimeStream.Buisnes.ViewModels.WatchVMs
         public string? BannerUrl { get; set; }
         public string? SeasonTitle { get; set; }
         public bool CanWatch { get; set; }
+        public string? TrailerId { get; set; }
+        public bool IsDemo { get; set; }
         public int LikeCount { get; set; }
         public bool IsLiked { get; set; }
         public int CommentCount { get; set; }

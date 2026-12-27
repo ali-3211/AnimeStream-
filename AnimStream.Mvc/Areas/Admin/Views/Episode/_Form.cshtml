@@ -35,6 +35,11 @@
                 <input asp-for="Thumbnail" accept=".jpg,.jpeg,.png,.webp" data-preview />
             </label>
         </div>
+        <div class="field">
+            <label asp-for="YouTubeId">YouTube kodu</label>
+            <input asp-for="YouTubeId" placeholder="RIyb52EMx8c" maxlength="11" />
+            <small>Video faylı yoxdursa, bölümdə bu video göstərilir</small>
+        </div>
         <label class="check"><input asp-for="IsPremium" /> Yalnız premium üzvlər baxa bilsin</label>
     </div>
 </div>

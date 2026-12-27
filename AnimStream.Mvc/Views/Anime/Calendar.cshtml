@@ -1,0 +1,39 @@
+@model List<CalendarDayVM>
+@{
+    ViewBag.Title = "Təqvim";
+    var today = DateTime.UtcNow.Date;
+}
+
+<section class="container page-top calendar">
+    <h1>Təqvim</h1>
+    <p class="muted">Son bir həftədə əlavə olunan bölümlər.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <h2>Bu həftə yeni bölüm yoxdur</h2>
+            <p>Köhnə bölümlərə kataloqdan baxa bilərsən.</p>
+            <a class="btn" asp-action="Index">Animelərə bax</a>
+        </div>
+    }
+    else
+    {
+        <nav class="sorts" aria-label="Günlər">
+            @foreach (var day in Model)
+            {
+                <a href="#day-@day.Date.ToString("yyyyMMdd")">@(day.Date == today ? "Bu gün" : day.Date == today.AddDays(-1) ? "Dünən" : day.Date.ToString("d MMMM"))</a>
+            }
+        </nav>
+
+        @foreach (var day in Model)
+        {
+            <h2 id="day-@day.Date.ToString("yyyyMMdd")">@day.Date.ToString("d MMMM, dddd")</h2>
+            <div class="latest">
+                @foreach (var episode in day.Episodes)
+                {
+                    <partial name="_EpisodeCard" model="episode" />
+                }
+            </div>
+        }
+    }
+</section>

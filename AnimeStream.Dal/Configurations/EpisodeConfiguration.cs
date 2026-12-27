@@ -10,6 +10,7 @@ namespace AnimeStream.Dal.Configurations
         {
             builder.Property(x => x.Title).IsRequired().HasMaxLength(150);
             builder.Property(x => x.VideoUrl).IsRequired().HasMaxLength(300);
+            builder.Property(x => x.YouTubeId).HasMaxLength(20);
             builder.Property(x => x.ThumbnailUrl).HasMaxLength(300);
 
             builder.HasIndex(x => new { x.SeasonId, x.EpisodeNumber }).IsUnique().HasFilter("[IsDeleted] = 0");

@@ -9,6 +9,8 @@ namespace AnimeStream.Core.Entities
         public string Description { get; set; } = null!;
         public string PosterUrl { get; set; } = null!;
         public string? BannerUrl { get; set; }
+        public string? TrailerId { get; set; }
+        public string Color { get; set; } = "#ff2b4e";
         public int ReleaseYear { get; set; }
         public double Rating { get; set; }
         public int ViewCount { get; set; }

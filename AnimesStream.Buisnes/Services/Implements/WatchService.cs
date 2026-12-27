@@ -42,11 +42,13 @@ namespace AnimeStream.Buisnes.Services.Implements
                         IsPremium = x.IsPremium,
                         CreatedAt = x.CreatedAt,
                         AnimeId = x.Season.AnimeId,
-                        AnimeTitle = x.Season.Anime.Title
+                        AnimeTitle = x.Season.Anime.Title,
+                        Color = x.Season.Anime.Color
                     },
                     PosterUrl = x.Season.Anime.PosterUrl,
                     BannerUrl = x.Season.Anime.BannerUrl,
                     SeasonTitle = x.Season.Title,
+                    TrailerId = x.VideoUrl.StartsWith("demo-") ? x.YouTubeId ?? x.Season.Anime.TrailerId : null,
                     LikeCount = x.Likes.Count,
                     IsLiked = x.Likes.Any(l => l.AppUserId == userId)
                 })

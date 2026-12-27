@@ -1,23 +1,18 @@
 @model AnimeCardVM
 
-<a class="card" asp-controller="Anime" asp-action="Details" asp-route-id="@Model.Id">
-    <span class="card-poster">
-        <img src="@Model.PosterUrl" alt="" width="300" height="450" loading="lazy" />
-        @if (Model.Status == AnimeStatus.Upcoming)
-        {
-            <span class="card-label">Tezliklə</span>
-        }
-    </span>
-    <span class="card-title">@Model.Title</span>
-    <span class="card-info">
-        <span>@Model.ReleaseYear</span>
-        @if (Model.EpisodeCount > 0)
-        {
-            <span>@Model.EpisodeCount bölüm</span>
-        }
+<a class="card" data-tilt asp-controller="Anime" asp-action="Details" asp-route-id="@Model.Id">
+    <span class="card-poster card-3d">
+        <img src="@Model.PosterUrl" alt="" width="460" height="650" loading="lazy" draggable="false" />
         @if (Model.Rating > 0)
         {
-            <span class="rating"><svg class="icon"><use href="#i-star" /></svg>@Model.Rating.ToString("0.0")</span>
+            <span class="card-badge">@Model.Rating.ToString("0.0")</span>
         }
+        <span class="card-hover">
+            <span class="play-dot"><svg class="icon"><use href="#i-play" /></svg></span>
+            <span>@Model.ReleaseYear, @(Model.EpisodeCount > 0 ? Model.EpisodeCount + " bölüm" : Model.Status.ToText())</span>
+            <span>@string.Join(", ", Model.Genres.Take(3))</span>
+        </span>
+        <span class="card-foil"></span>
     </span>
+    <span class="card-title">@Model.Title</span>
 </a>

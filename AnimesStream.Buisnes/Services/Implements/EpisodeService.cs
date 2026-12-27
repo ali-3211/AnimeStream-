@@ -10,6 +10,8 @@ namespace AnimeStream.Buisnes.Services.Implements
 {
     public class EpisodeService : IEpisodeService
     {
+        private const string DemoVideo = "demo-1.mp4";
+
         private readonly AppDbContext _context;
         private readonly IFileService _fileService;
 
@@ -41,9 +43,11 @@ namespace AnimeStream.Buisnes.Services.Implements
                             DurationSeconds = e.DurationSeconds,
                             ViewCount = e.ViewCount,
                             IsPremium = e.IsPremium,
+                            CanPreview = !e.IsPremium && !e.VideoUrl.StartsWith("demo-"),
                             CreatedAt = e.CreatedAt,
                             AnimeId = e.Season.AnimeId,
-                            AnimeTitle = e.Season.Anime.Title
+                            AnimeTitle = e.Season.Anime.Title,
+                            Color = e.Season.Anime.Color
                         }).ToList()
                 })
                 .ToListAsync();
@@ -65,6 +69,35 @@ namespace AnimeStream.Buisnes.Services.Implements
             }
 
             return seasons;
+        }
+
+        public async Task<List<CalendarDayVM>> GetCalendarAsync()
+        {
+            var startDate = DateTime.UtcNow.Date.AddDays(-6);
+
+            var episodes = await _context.Episodes
+                .Where(x => x.CreatedAt >= startDate)
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new EpisodeVM
+                {
+                    Id = x.Id,
+                    EpisodeNumber = x.EpisodeNumber,
+                    SeasonNumber = x.Season.SeasonNumber,
+                    Title = x.Title,
+                    ThumbnailUrl = x.ThumbnailUrl ?? x.Season.Anime.BannerUrl ?? x.Season.Anime.PosterUrl,
+                    DurationSeconds = x.DurationSeconds,
+                    IsPremium = x.IsPremium,
+                    CreatedAt = x.CreatedAt,
+                    AnimeId = x.Season.AnimeId,
+                    AnimeTitle = x.Season.Anime.Title,
+                    Color = x.Season.Anime.Color
+                })
+                .ToListAsync();
+
+            return episodes
+                .GroupBy(x => x.CreatedAt.Date)
+                .Select(x => new CalendarDayVM { Date = x.Key, Episodes = x.ToList() })
+                .ToList();
         }
 
         public async Task<AnimeSeasonsVM?> GetSeasonsAsync(int animeId)
@@ -152,6 +185,7 @@ namespace AnimeStream.Buisnes.Services.Implements
                     EpisodeNumber = x.EpisodeNumber,
                     Title = x.Title,
                     IsPremium = x.IsPremium,
+                    YouTubeId = x.YouTubeId,
                     DurationSeconds = x.DurationSeconds,
                     ThumbnailUrl = x.ThumbnailUrl
                 })
@@ -160,8 +194,8 @@ namespace AnimeStream.Buisnes.Services.Implements
 
         public async Task<Result> CreateAsync(EpisodeFormVM vm)
         {
-            if (vm.Video == null)
-                return Result.Fail("Video faylı seç");
+            if (vm.Video == null && vm.YouTubeId == null)
+                return Result.Fail("Video faylı seç və ya YouTube kodunu yaz");
 
             if (!await _context.Seasons.AnyAsync(x => x.Id == vm.SeasonId))
                 return Result.Fail("Sezon tapılmadı");
@@ -177,7 +211,8 @@ namespace AnimeStream.Buisnes.Services.Implements
                 Title = vm.Title.Trim(),
                 IsPremium = vm.IsPremium,
                 DurationSeconds = vm.DurationSeconds,
-                VideoUrl = await _fileService.SaveVideoAsync(vm.Video)
+                YouTubeId = vm.YouTubeId,
+                VideoUrl = vm.Video == null ? DemoVideo : await _fileService.SaveVideoAsync(vm.Video)
             };
 
             if (vm.Thumbnail != null)
@@ -219,6 +254,7 @@ namespace AnimeStream.Buisnes.Services.Implements
             episode.EpisodeNumber = vm.EpisodeNumber;
             episode.Title = vm.Title.Trim();
             episode.IsPremium = vm.IsPremium;
+            episode.YouTubeId = vm.YouTubeId;
             await _context.SaveChangesAsync();
 
             return Result.Ok($"{episode.EpisodeNumber}. bölüm yeniləndi");

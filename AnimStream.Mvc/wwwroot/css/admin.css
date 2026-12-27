@@ -24,7 +24,7 @@
 
 .admin-side nav a, .admin-side button {
     padding: 12px;
-    border-radius: 10px;
+    border-radius: 5px;
     font-weight: 600;
 }
 
@@ -34,7 +34,6 @@
 
 .admin-side nav a.is-current {
     background: var(--sun);
-    color: var(--ink);
 }
 
 .admin-side form {
@@ -65,7 +64,7 @@
 
 .admin-head h1 {
     margin-right: auto;
-    font: 400 2rem/1.2 var(--title);
+    font: 700 2rem/1.25 var(--body);
 }
 
 .admin-head p {
@@ -88,13 +87,13 @@
 
 .panel {
     padding: 24px;
-    border-radius: 16px;
+    border-radius: 5px;
     background: var(--deep);
 }
 
 .panel h2 {
     margin-bottom: 16px;
-    font: 400 1.25rem/1.3 var(--title);
+    font: 700 1.25rem/1.25 var(--body);
 }
 
 .panel + .panel, .season-panel + .form {
@@ -118,7 +117,7 @@
     grid-template-columns: 1.8fr repeat(5, minmax(0, 1fr));
     gap: 1px;
     margin-bottom: 24px;
-    border-radius: 16px;
+    border-radius: 5px;
     background: var(--line);
     overflow: hidden;
 }
@@ -133,7 +132,7 @@
 }
 
 .stats dd {
-    font: 400 1.75rem/1.3 var(--title);
+    font: 700 1.75rem/1.25 var(--body);
 }
 
 .stats .stat-main {
@@ -181,7 +180,7 @@
 
 .bar {
     height: 12px;
-    border-radius: 0 6px 6px 0;
+    border-radius: 5px;
     background: var(--night);
 }
 
@@ -300,7 +299,7 @@
     display: block;
     padding: 8px 14px;
     border: 2px solid var(--line);
-    border-radius: 10px;
+    border-radius: 5px;
     font-weight: 600;
     cursor: pointer;
 }
@@ -308,7 +307,6 @@
 .chip input:checked + span {
     border-color: var(--sky);
     background: var(--sky);
-    color: var(--ink);
 }
 
 .chip input:focus-visible + span {
@@ -321,7 +319,7 @@
     display: grid;
     place-items: center;
     border: 2px dashed var(--line);
-    border-radius: 14px;
+    border-radius: 5px;
     background: var(--night);
     overflow: hidden;
     cursor: pointer;
@@ -335,6 +333,21 @@
 .drop-poster {
     width: 180px;
     aspect-ratio: 2 / 3;
+}
+
+.color-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.color-row input {
+    width: 72px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
 }
 
 .drop-banner, .drop-video {
@@ -374,7 +387,7 @@
 .upload-bar {
     flex: 1;
     height: 14px;
-    border-radius: 14px;
+    border-radius: 5px;
     background: var(--night);
     overflow: hidden;
 }
@@ -403,7 +416,7 @@
     align-items: center;
     gap: 16px;
     padding: 8px;
-    border-radius: 12px;
+    border-radius: 5px;
 }
 
 .admin-episodes li:hover {
@@ -411,7 +424,7 @@
 }
 
 .admin-episodes img {
-    border-radius: 8px;
+    border-radius: 5px;
 }
 
 .season-form h2 {
@@ -505,5 +518,51 @@
 
     .admin-episodes .row-actions {
         grid-column: 1 / -1;
+    }
+}
+
+.anilist ul {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.anilist li button {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+.anilist li img {
+    width: 100%;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+.anilist li button:hover img {
+    box-shadow: 0 0 0 2px var(--key);
+}
+
+.anilist li small {
+    display: block;
+    color: var(--gray);
+}
+
+.anilist .admin-search input:not([type=range], [type=checkbox], [type=radio], [type=file], [type=color]) {
+    width: min(420px, 100%);
+}
+
+.anilist + .form {
+    margin-top: 20px;
+}
+
+@media (max-width: 960px) {
+    .anilist ul {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

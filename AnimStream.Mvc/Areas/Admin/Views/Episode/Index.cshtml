@@ -31,7 +31,7 @@
                 {
                     <li>
                         <img src="@episode.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" />
-                        <span><strong>@episode.EpisodeNumber. @episode.Title</strong><small>@episode.DurationSeconds.ToDuration(), @episode.ViewCount baxış@(episode.IsPremium ? ", premium" : "")</small></span>
+                        <span><strong>@episode.EpisodeNumber. @episode.Title</strong><small>@(episode.DurationSeconds > 0 ? episode.DurationSeconds.ToDuration() : "Treyler"), @episode.ViewCount baxış@(episode.IsPremium ? ", premium" : "")</small></span>
                         <span class="row-actions">
                             <a class="icon-btn" asp-area="" asp-controller="Watch" asp-action="Index" asp-route-id="@episode.Id" aria-label="@episode.Title izlə"><svg class="icon"><use href="#i-play" /></svg></a>
                             <a class="icon-btn" asp-action="Update" asp-route-id="@episode.Id" aria-label="@episode.Title düzəlt"><svg class="icon"><use href="#i-edit" /></svg></a>

@@ -9,18 +9,32 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
         private readonly IAnimeService _animeService;
         private readonly IGenreService _genreService;
         private readonly IStudioService _studioService;
+        private readonly IAniListService _aniListService;
 
-        public AnimeController(IAnimeService animeService, IGenreService genreService, IStudioService studioService)
+        public AnimeController(IAnimeService animeService, IGenreService genreService, IStudioService studioService, IAniListService aniListService)
         {
             _animeService = animeService;
             _genreService = genreService;
             _studioService = studioService;
+            _aniListService = aniListService;
         }
 
         public async Task<IActionResult> Index(string? search, int page = 1)
         {
             ViewBag.Search = search;
             return View(await _animeService.GetListAsync(search, page));
+        }
+
+        public async Task<IActionResult> Find(string? search)
+        {
+            if (string.IsNullOrWhiteSpace(search))
+                return Json(new List<AniListVM>());
+
+            var animes = await _aniListService.SearchAsync(search.Trim());
+            if (animes == null)
+                return StatusCode(502, new { message = "AniList cavab vermir, bir az sonra yoxla" });
+
+            return Json(animes);
         }
 
         public async Task<IActionResult> Create()

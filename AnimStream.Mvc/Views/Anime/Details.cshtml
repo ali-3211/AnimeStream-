@@ -7,42 +7,51 @@
     var playId = Model.ContinueEpisodeId ?? anime.FirstEpisodeId;
 }
 
-<section class="details">
-    <div class="details-banner">
-        <img src="@(anime.BannerUrl ?? anime.PosterUrl)" alt="" width="1920" height="1080" />
-    </div>
-    <div class="container details-row">
-        <img class="details-poster" src="@anime.PosterUrl" alt="@anime.Title posteri" width="300" height="450" />
-        <div class="details-info">
-            <h1>@anime.Title</h1>
-            <p class="details-meta">
-                @if (anime.Rating > 0)
-                {
-                    <span class="rating"><svg class="icon"><use href="#i-star" /></svg>@anime.Rating.ToString("0.0")</span>
-                }
-                <span>@anime.ReleaseYear</span>
-                <span>@anime.Status.ToText()</span>
-                <span>@Model.StudioName</span>
-                <span>@anime.ViewCount.ToShortNumber() baxış</span>
-            </p>
-            <p class="details-text">@anime.Description</p>
-            <p class="details-genres">@string.Join(", ", anime.Genres)</p>
-            <div class="details-buttons">
-                @if (playId != null)
-                {
-                    <a class="btn" asp-controller="Watch" asp-action="Index" asp-route-id="@playId">
-                        <svg class="icon"><use href="#i-play" /></svg>@(Model.ContinueEpisodeId != null ? "Davam et" : "İzləməyə başla")
-                    </a>
-                }
-                <button type="button" class="btn btn-ghost favorite-btn @(Model.IsFavorite ? "is-on" : "")" data-favorite="@anime.Id" aria-pressed="@(Model.IsFavorite ? "true" : "false")">
-                    <svg class="icon"><use href="#i-bookmark" /></svg><span>@(Model.IsFavorite ? "Siyahımdadır" : "Siyahıma əlavə et")</span>
-                </button>
+<section class="hero hero-details" style="--glow:@anime.Color">
+    <div class="hero-slide is-active">
+        <img class="hero-bg" src="@(anime.BannerUrl ?? anime.PosterUrl)" alt="" />
+        <div class="container hero-row">
+            <div class="hero-poster" data-tilt>
+                <span class="card-3d"><img src="@anime.PosterUrl" alt="@anime.Title posteri" width="460" height="650" /><span class="card-foil"></span></span>
+            </div>
+            <div class="hero-text">
+                <h1>@anime.Title</h1>
+                <p class="tags">
+                    @if (anime.Rating > 0)
+                    {
+                        <span class="tag-gold">@anime.Rating.ToString("0.0")</span>
+                    }
+                    <span>@anime.ReleaseYear</span>
+                    <span>@anime.Status.ToText()</span>
+                    <span>@Model.StudioName</span>
+                    <span>@anime.ViewCount.ToShortNumber() baxış</span>
+                </p>
+                <p class="hero-description">@anime.Description</p>
+                <p class="tags">
+                    @foreach (var genre in anime.Genres)
+                    {
+                        <span>@genre</span>
+                    }
+                </p>
+                <div class="hero-buttons">
+                    @if (playId != null)
+                    {
+                        <a class="btn" asp-controller="Watch" asp-action="Index" asp-route-id="@playId"><svg class="icon"><use href="#i-play" /></svg>@(Model.ContinueEpisodeId != null ? "Davam et" : "İzlə")</a>
+                    }
+                    @if (anime.TrailerId != null)
+                    {
+                        <button type="button" class="btn btn-ghost" data-trailer="@anime.TrailerId" data-title="@anime.Title">Treyler</button>
+                    }
+                    <button type="button" class="btn btn-ghost favorite-btn @(Model.IsFavorite ? "is-on" : "")" data-favorite="@anime.Id" aria-pressed="@(Model.IsFavorite ? "true" : "false")">
+                        <svg class="icon"><use href="#i-bookmark" /></svg><span>@(Model.IsFavorite ? "Siyahımdadır" : "Siyahıma əlavə et")</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-<section class="section container" id="episodes">
+<section class="row container" id="episodes">
     @if (Model.Seasons.All(x => x.Episodes.Count == 0))
     {
         <div class="empty">
@@ -52,17 +61,14 @@
     }
     else
     {
-        <div class="section-head">
-            <h2 class="section-title">Bölümlər</h2>
-            @if (Model.Seasons.Count > 1)
-            {
-                <div class="tabs" role="tablist" aria-label="Sezonlar">
-                    @foreach (var season in Model.Seasons)
-                    {
-                        <button type="button" role="tab" id="tab-@season.Id" aria-controls="season-@season.Id" aria-selected="@(season == Model.Seasons[0] ? "true" : "false")">@season.SeasonNumber. sezon</button>
-                    }
-                </div>
-            }
+        <div class="row-head">
+            <h2>Bölümlər</h2>
+            <div class="tabs" role="tablist" aria-label="Sezonlar">
+                @foreach (var season in Model.Seasons)
+                {
+                    <button type="button" role="tab" id="tab-@season.Id" aria-controls="season-@season.Id" aria-selected="@(season == Model.Seasons[0] ? "true" : "false")">@season.SeasonNumber. sezon</button>
+                }
+            </div>
         </div>
 
         @foreach (var season in Model.Seasons)
@@ -70,30 +76,28 @@
             <div id="season-@season.Id" class="season" role="tabpanel" hidden="@(season != Model.Seasons[0])">
                 @if (season.Title != null)
                 {
-                    <p class="season-name">@season.Title</p>
+                    <p class="muted">@season.Title</p>
                 }
-                <ol class="episode-list">
+                <ol class="ep-grid">
                     @foreach (var episode in season.Episodes)
                     {
                         <li>
-                            <a class="episode-row @(episode.IsFinished ? "is-finished" : "")" asp-controller="Watch" asp-action="Index" asp-route-id="@episode.Id">
-                                <span class="episode-number">@episode.EpisodeNumber</span>
-                                <span class="episode-thumb">
+                            <a class="ep @(episode.IsFinished ? "is-finished" : "")" asp-controller="Watch" asp-action="Index" asp-route-id="@episode.Id" data-preview="@(episode.CanPreview ? Url.Action("Stream", "Watch", new { id = episode.Id }) : null)">
+                                <span class="ep-thumb">
                                     <img src="@episode.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" />
                                     <span class="play-dot"><svg class="icon"><use href="#i-play" /></svg></span>
+                                    @if (episode.IsPremium)
+                                    {
+                                        <span class="premium-tag">Premium</span>
+                                    }
+                                    <span class="time-tag">@(episode.DurationSeconds > 0 ? episode.DurationSeconds.ToDuration() : "Treyler")</span>
                                     @if (episode.Percent > 0)
                                     {
                                         <span class="progress"><span style="width:@episode.Percent%"></span></span>
                                     }
                                 </span>
-                                <span class="episode-row-text">
-                                    <strong>@episode.Title</strong>
-                                    <span>@episode.DurationSeconds.ToDuration(), @episode.ViewCount.ToShortNumber() baxış</span>
-                                </span>
-                                @if (episode.IsPremium)
-                                {
-                                    <span class="premium-tag">Premium</span>
-                                }
+                                <strong>@episode.EpisodeNumber. @episode.Title</strong>
+                                <span class="muted">@episode.ViewCount.ToShortNumber() baxış</span>
                             </a>
                         </li>
                     }
@@ -105,13 +109,19 @@
 
 @if (Model.Similar.Count > 0)
 {
-    <section class="section container">
-        <h2 class="section-title">Buna oxşar</h2>
-        <div class="card-grid">
-            @foreach (var item in Model.Similar)
-            {
-                <partial name="_AnimeCard" model="item" />
-            }
+    <section class="row container">
+        <div class="row-head">
+            <h2>Buna oxşar</h2>
+        </div>
+        <div class="slider">
+            <button type="button" class="slider-btn" data-slide="-1" aria-label="Geri"><svg class="icon"><use href="#i-left" /></svg></button>
+            <div class="slider-line">
+                @foreach (var item in Model.Similar)
+                {
+                    <partial name="_AnimeCard" model="item" />
+                }
+            </div>
+            <button type="button" class="slider-btn" data-slide="1" aria-label="İrəli"><svg class="icon"><use href="#i-right" /></svg></button>
         </div>
     </section>
 }

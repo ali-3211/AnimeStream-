@@ -2,10 +2,10 @@
 @{
     ViewBag.Title = "Premium";
     ViewBag.BodyClass = "page-premium";
+    var metals = new[] { "#c8d0d8", "#d98a4e", "#f5c518" };
 }
 
-<section class="premium">
-    <span class="premium-bigsun" aria-hidden="true"></span>
+<section class="premium" id="premium">
     <div class="container premium-row">
         <div class="premium-text">
             <h1>Bütün bölümlər, dayanmadan</h1>
@@ -15,6 +15,13 @@
                 <li><svg class="icon"><use href="#i-check" /></svg>Bir dəfəlik ödəniş, abunə öz-özünə uzanmır</li>
                 <li><svg class="icon"><use href="#i-check" /></svg>Müddət bitməmiş yenə alsan, günlər üstünə gəlir</li>
             </ul>
+            <div class="pass-box" data-tilt>
+                <div class="pass card-3d">
+                    <strong>AnimeStream Premium</strong>
+                    <b id="passDays">@(Model.Plans.LastOrDefault()?.DurationDays) gün</b>
+                    <span>@(User.Identity!.Name ?? "Sənin adın")</span>
+                </div>
+            </div>
         </div>
 
         <form class="plans" asp-action="Checkout" method="post">
@@ -27,15 +34,15 @@
                 @for (int i = 0; i < Model.Plans.Count; i++)
                 {
                     var plan = Model.Plans[i];
-                    <label class="plan">
-                        <input type="radio" name="planId" value="@plan.Id" checked="@(i == Model.Plans.Count - 1)" />
-                        <span class="plan-dot"></span>
-                        <span class="plan-name"><strong>@plan.Name</strong><small>@plan.Description</small></span>
+                    var metal = metals[Math.Min(i, metals.Length - 1)];
+                    <label class="plan" style="--metal:@metal">
+                        <input type="radio" name="planId" value="@plan.Id" checked="@(i == Model.Plans.Count - 1)" data-days="@plan.DurationDays" data-metal="@metal" />
+                        <span><strong>@plan.Name</strong><small>@plan.Description</small></span>
                         <span class="plan-price"><strong>$@plan.Price.ToString("0.00")</strong><small>ayda $@plan.MonthlyPrice.ToString("0.00")</small></span>
                     </label>
                 }
             </fieldset>
-            @if (User.Identity!.IsAuthenticated)
+            @if (User.Identity.IsAuthenticated)
             {
                 <button class="btn btn-premium" type="submit">Kartla ödə</button>
             }
@@ -47,3 +54,7 @@
         </form>
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/premium.js" asp-append-version="true"></script>
+}

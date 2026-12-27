@@ -12,6 +12,8 @@ namespace AnimeStream.Dal.Configurations
             builder.Property(x => x.Description).IsRequired().HasMaxLength(2000);
             builder.Property(x => x.PosterUrl).IsRequired().HasMaxLength(300);
             builder.Property(x => x.BannerUrl).HasMaxLength(300);
+            builder.Property(x => x.TrailerId).HasMaxLength(20);
+            builder.Property(x => x.Color).IsRequired().HasMaxLength(7).HasDefaultValue("#ff2b4e");
 
             builder.HasIndex(x => x.Title);
             builder.HasQueryFilter(x => !x.IsDeleted);

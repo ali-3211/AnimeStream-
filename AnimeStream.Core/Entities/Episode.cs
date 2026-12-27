@@ -7,6 +7,7 @@ namespace AnimeStream.Core.Entities
         public int EpisodeNumber { get; set; }
         public string Title { get; set; } = null!;
         public string VideoUrl { get; set; } = null!;
+        public string? YouTubeId { get; set; }
         public string? ThumbnailUrl { get; set; }
         public int DurationSeconds { get; set; }
         public int ViewCount { get; set; }

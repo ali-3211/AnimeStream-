@@ -5,6 +5,7 @@ namespace AnimeStream.Core.Entities
     public class Comment : BaseEntity
     {
         public string Content { get; set; } = null!;
+        public int? VideoSecond { get; set; }
 
         public int EpisodeId { get; set; }
         public Episode Episode { get; set; } = null!;

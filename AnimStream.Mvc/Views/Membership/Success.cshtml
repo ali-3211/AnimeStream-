@@ -4,7 +4,11 @@
 }
 
 <section class="message container">
-    <span class="message-sun is-happy" aria-hidden="true"><svg class="icon"><use href="#i-check" /></svg></span>
+    <div class="pass">
+        <strong>AnimeStream Premium</strong>
+        <b>@((int)Math.Ceiling((Model.PremiumUntil!.Value - DateTime.UtcNow).TotalDays)) gün</b>
+        <span>@User.Identity!.Name</span>
+    </div>
     <h1>Premium aktivdir</h1>
     <p>@Model.PremiumUntil!.Value.ToString("d MMMM yyyy") tarixinə qədər bütün bölümlər açıqdır.</p>
     <p class="message-buttons">

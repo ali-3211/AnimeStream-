@@ -8,18 +8,21 @@ namespace AnimeStream.Mvc.Controllers
     public class AccountController : BaseController
     {
         private readonly IAccountService _accountService;
+        private readonly IAnimeService _animeService;
 
-        public AccountController(IAccountService accountService)
+        public AccountController(IAccountService accountService, IAnimeService animeService)
         {
             _accountService = accountService;
+            _animeService = animeService;
         }
 
-        public IActionResult Register(string? returnUrl)
+        public async Task<IActionResult> Register(string? returnUrl)
         {
             if (UserId != null)
                 return RedirectToAction("Index", "Home");
 
             ViewBag.ReturnUrl = returnUrl;
+            ViewBag.Posters = await _animeService.GetWallAsync();
             return View();
         }
 
@@ -27,6 +30,7 @@ namespace AnimeStream.Mvc.Controllers
         public async Task<IActionResult> Register(RegisterVM vm, string? returnUrl)
         {
             ViewBag.ReturnUrl = returnUrl;
+            ViewBag.Posters = await _animeService.GetWallAsync();
 
             if (!ModelState.IsValid)
                 return View(vm);
@@ -44,12 +48,13 @@ namespace AnimeStream.Mvc.Controllers
             return RedirectBack(returnUrl);
         }
 
-        public IActionResult Login(string? returnUrl)
+        public async Task<IActionResult> Login(string? returnUrl)
         {
             if (UserId != null)
                 return RedirectToAction("Index", "Home");
 
             ViewBag.ReturnUrl = returnUrl;
+            ViewBag.Posters = await _animeService.GetWallAsync();
             return View();
         }
 
@@ -57,6 +62,7 @@ namespace AnimeStream.Mvc.Controllers
         public async Task<IActionResult> Login(LoginVM vm, string? returnUrl)
         {
             ViewBag.ReturnUrl = returnUrl;
+            ViewBag.Posters = await _animeService.GetWallAsync();
 
             if (!ModelState.IsValid)
                 return View(vm);

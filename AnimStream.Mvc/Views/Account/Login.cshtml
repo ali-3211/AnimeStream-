@@ -5,10 +5,20 @@
 }
 
 <section class="auth">
-    <div class="auth-image" aria-hidden="true">
-        <img src="~/images/anime/son-qatar-banner.webp" alt="" width="1920" height="1080" />
+    <div class="wall" aria-hidden="true">
+        @for (int i = 0; i < 4; i++)
+        {
+            List<string> posters = ViewBag.Posters;
+            <div class="wall-line">
+                @foreach (var poster in posters.Skip(i * 7).Concat(posters.Take(i * 7)))
+                {
+                    <img src="@poster" alt="" width="460" height="650" />
+                }
+            </div>
+        }
     </div>
     <div class="auth-box">
+        <p class="logo">AnimeStream</p>
         <h1>Daxil ol</h1>
         <p>Hesabın yoxdur? <a class="link" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Qeydiyyatdan keç</a></p>
 
