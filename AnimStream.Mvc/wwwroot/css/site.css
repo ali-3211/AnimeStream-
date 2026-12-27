@@ -23,6 +23,8 @@
 }
 
 html {
+    color-scheme: dark;
+    scrollbar-color: var(--line) var(--deep);
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
 }

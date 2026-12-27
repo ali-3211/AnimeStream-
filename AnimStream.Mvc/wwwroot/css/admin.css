@@ -219,6 +219,7 @@
 }
 
 .table select {
+    min-width: 124px;
     min-height: 40px;
     padding: 6px 10px;
 }
