@@ -1,0 +1,15 @@
+@model AnimeFormVM
+@{
+    ViewBag.Title = "Animeni düzəlt";
+}
+
+<div class="admin-head">
+    <h1>Animeni düzəlt</h1>
+    <a class="btn btn-small btn-ghost" asp-controller="Episode" asp-action="Index" asp-route-id="@Model.Id">Bölümlər</a>
+</div>
+
+<form method="post" asp-action="Update" enctype="multipart/form-data" class="form panel">
+    <input type="hidden" asp-for="Id" />
+    <partial name="_Form" model="Model" />
+    <button class="btn" type="submit">Yadda saxla</button>
+</form>

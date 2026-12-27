@@ -1,0 +1,31 @@
+@model LoginVM
+@{
+    ViewBag.Title = "Daxil ol";
+    ViewBag.BodyClass = "page-auth";
+}
+
+<section class="auth">
+    <div class="auth-image" aria-hidden="true">
+        <img src="~/images/anime/son-qatar-banner.webp" alt="" width="1920" height="1080" />
+    </div>
+    <div class="auth-box">
+        <h1>Daxil ol</h1>
+        <p>Hesabın yoxdur? <a class="link" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Qeydiyyatdan keç</a></p>
+
+        <form method="post" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" class="form">
+            <div asp-validation-summary="ModelOnly" class="form-errors"></div>
+            <div class="field">
+                <label asp-for="UserNameOrEmail">Email və ya istifadəçi adı</label>
+                <input asp-for="UserNameOrEmail" autocomplete="username" autofocus />
+                <span asp-validation-for="UserNameOrEmail"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password">Şifrə</label>
+                <input asp-for="Password" autocomplete="current-password" />
+                <span asp-validation-for="Password"></span>
+            </div>
+            <label class="check"><input asp-for="RememberMe" /> Məni yadda saxla</label>
+            <button class="btn" type="submit">Daxil ol</button>
+        </form>
+    </div>
+</section>

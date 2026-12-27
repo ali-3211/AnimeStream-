@@ -1,0 +1,77 @@
+@model DashboardVM
+@{
+    ViewBag.Title = "Ümumi baxış";
+    var maxView = Math.Max(1, Model.TopAnimes.Count == 0 ? 1 : Model.TopAnimes.Max(x => x.ViewCount));
+}
+
+<div class="admin-head">
+    <h1>Ümumi baxış</h1>
+    <a class="btn btn-small" asp-controller="Anime" asp-action="Create"><svg class="icon"><use href="#i-plus" /></svg>Yeni anime</a>
+</div>
+
+<dl class="stats">
+    <div class="stat-main"><dt>Bu ay gəlir</dt><dd>$@Model.MonthlyIncome.ToString("0.00")</dd></div>
+    <div><dt>İstifadəçi</dt><dd>@Model.UserCount</dd></div>
+    <div><dt>Premium</dt><dd>@Model.PremiumCount</dd></div>
+    <div><dt>Anime</dt><dd>@Model.AnimeCount</dd></div>
+    <div><dt>Bölüm</dt><dd>@Model.EpisodeCount</dd></div>
+    <div><dt>Şərh</dt><dd>@Model.CommentCount</dd></div>
+</dl>
+
+<div class="admin-cols">
+    <section class="panel">
+        <h2>Ən çox baxılan animelər</h2>
+        <ul class="bars">
+            @foreach (var anime in Model.TopAnimes)
+            {
+                <li>
+                    <a asp-controller="Episode" asp-action="Index" asp-route-id="@anime.Id">@anime.Title</a>
+                    <span class="bar"><span style="width:@(anime.ViewCount * 100 / maxView)%"></span></span>
+                    <span>@anime.ViewCount</span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2>Son qeydiyyatlar</h2>
+        <ul class="people">
+            @foreach (var user in Model.LastUsers)
+            {
+                <li>
+                    <partial name="_Avatar" model="(user.AvatarUrl, user.UserName)" />
+                    <span><strong>@user.UserName</strong><small>@user.Email</small></span>
+                    <span>@user.CreatedAt.ToTimeAgo()</span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="panel panel-wide">
+        <h2>Son ödənişlər</h2>
+        @if (Model.LastPayments.Count == 0)
+        {
+            <p class="muted">Hələ ödəniş yoxdur. İlk premium satışı burada görünəcək.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>İstifadəçi</th><th>Plan</th><th>Məbləğ</th><th>Status</th><th>Tarix</th></tr></thead>
+                    <tbody>
+                        @foreach (var payment in Model.LastPayments)
+                        {
+                            <tr>
+                                <td>@payment.UserName</td>
+                                <td>@payment.PlanName</td>
+                                <td>$@payment.Amount.ToString("0.00")</td>
+                                <td><span class="status status-@payment.Status.ToString().ToLowerInvariant()">@payment.Status.ToText()</span></td>
+                                <td>@payment.CreatedAt.ToTimeAgo()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

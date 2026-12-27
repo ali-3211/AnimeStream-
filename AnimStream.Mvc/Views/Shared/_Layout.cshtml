@@ -1,0 +1,103 @@
+@using AnimeStream.Core.Entities
+@using Microsoft.AspNetCore.Identity
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject UserManager<AppUser> UserManager
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var user = await UserManager.GetUserAsync(User);
+}
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewBag.Title == null ? "AnimeStream" : ViewBag.Title + " | AnimeStream")</title>
+    <meta name="description" content="@(ViewBag.Description ?? "Azərbaycan dilində anime izləmə saytı")" />
+    <meta name="theme-color" content="#151a4f" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Potta+One&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", false)
+</head>
+<body class="@ViewBag.BodyClass">
+    <partial name="_Icons" />
+    <a class="skip-link" href="#content">Məzmuna keç</a>
+
+    <header class="header" id="header">
+        <div class="container header-row">
+            <a class="logo" asp-controller="Home" asp-action="Index">AnimeStream</a>
+
+            <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Menyu" aria-expanded="false" aria-controls="nav">
+                <svg class="icon"><use href="#i-menu" /></svg>
+            </button>
+
+            <nav class="nav" id="nav">
+                <a asp-controller="Home" asp-action="Index" class="@(controller == "Home" ? "is-current" : "")">Ana səhifə</a>
+                <a asp-controller="Anime" asp-action="Index" class="@(controller == "Anime" ? "is-current" : "")">Kataloq</a>
+                @if (user != null)
+                {
+                    <a asp-controller="Favorite" asp-action="Index" class="@(controller == "Favorite" ? "is-current" : "")">Siyahım</a>
+                }
+                <a asp-controller="Membership" asp-action="Index" class="@(controller == "Membership" ? "is-current" : "")">Premium</a>
+            </nav>
+
+            <form class="search" id="search" asp-controller="Anime" asp-action="Index" method="get" role="search">
+                <svg class="icon"><use href="#i-search" /></svg>
+                <input type="search" name="search" placeholder="Anime axtar" aria-label="Anime axtar" autocomplete="off" />
+                <div class="search-results" id="searchResults" hidden></div>
+            </form>
+
+            @if (user == null)
+            {
+                <div class="header-auth">
+                    <a class="link" asp-controller="Account" asp-action="Login">Daxil ol</a>
+                    <a class="btn btn-small" asp-controller="Account" asp-action="Register">Qeydiyyat</a>
+                </div>
+            }
+            else
+            {
+                <div class="user-menu" id="userMenu">
+                    <button type="button" class="user-btn" aria-expanded="false" aria-controls="userLinks">
+                        <partial name="_Avatar" model="(user.AvatarUrl, user.UserName!)" />
+                        <span>@user.UserName</span>
+                    </button>
+                    <div class="user-links" id="userLinks">
+                        <a asp-controller="Account" asp-action="Profile">Profil</a>
+                        <a asp-controller="Favorite" asp-action="Index">Siyahım</a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin panel</a>
+                        }
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit">Çıxış</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </header>
+
+    <main id="content">
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-row">
+            <a class="logo" asp-controller="Home" asp-action="Index">AnimeStream</a>
+            <p>Anime sevənlər üçün Azərbaycan dilində izləmə saytı.</p>
+            <nav aria-label="Alt menyu">
+                <a asp-controller="Anime" asp-action="Index">Kataloq</a>
+                <a asp-controller="Membership" asp-action="Index">Premium</a>
+                <a asp-controller="Account" asp-action="Profile">Hesabım</a>
+            </nav>
+        </div>
+    </footer>
+
+    <partial name="_Toast" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", false)
+</body>
+</html>

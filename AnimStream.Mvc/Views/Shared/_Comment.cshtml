@@ -1,0 +1,31 @@
+@model CommentVM
+
+<li class="comment" data-comment="@Model.Id">
+    <partial name="_Avatar" model="(Model.AvatarUrl, Model.UserName)" />
+    <div class="comment-body">
+        <p class="comment-head">
+            <strong>@Model.UserName</strong>
+            <span>@Model.CreatedAt.ToTimeAgo()</span>
+        </p>
+        <p class="comment-text">@Model.Content</p>
+        <p class="comment-actions">
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <button type="button" data-reply="@Model.Id" data-user="@Model.UserName"><svg class="icon"><use href="#i-reply" /></svg>Cavab yaz</button>
+            }
+            @if (Model.CanDelete)
+            {
+                <button type="button" data-delete="@Model.Id"><svg class="icon"><use href="#i-trash" /></svg>Sil</button>
+            }
+        </p>
+        @if (Model.ParentCommentId == null)
+        {
+            <ul class="replies">
+                @foreach (var reply in Model.Replies)
+                {
+                    <partial name="_Comment" model="reply" />
+                }
+            </ul>
+        }
+    </div>
+</li>

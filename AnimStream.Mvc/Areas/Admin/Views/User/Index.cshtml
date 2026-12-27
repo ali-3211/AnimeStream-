@@ -1,0 +1,71 @@
+@model PaginatedVM<UserListVM>
+@{
+    ViewBag.Title = "İstifadəçilər";
+    string? search = ViewBag.Search;
+    var query = new Dictionary<string, string> { ["search"] = search ?? "" };
+    string currentUserId = ViewBag.CurrentUserId;
+}
+
+<div class="admin-head">
+    <h1>İstifadəçilər</h1>
+    <form class="admin-search" method="get">
+        <input type="search" name="search" value="@search" placeholder="Ad, istifadəçi adı və ya email" aria-label="İstifadəçi axtar" />
+        <button class="btn btn-small btn-ghost" type="submit">Axtar</button>
+    </form>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="muted">Bu axtarışa uyğun istifadəçi yoxdur.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>İstifadəçi</th><th>Rol</th><th>Premium</th><th>Qeydiyyat</th><th>Hesab</th></tr></thead>
+            <tbody>
+                @foreach (var user in Model.Items)
+                {
+                    <tr class="@(user.IsBanned ? "is-banned" : "")">
+                        <td>
+                            <span class="user-cell">
+                                <partial name="_Avatar" model="(user.AvatarUrl, user.UserName)" />
+                                <span><strong>@user.UserName</strong><small>@user.Email</small></span>
+                            </span>
+                        </td>
+                        <td>
+                            @if (user.Id == currentUserId)
+                            {
+                                <span>Admin (sən)</span>
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole" asp-route-id="@user.Id" asp-route-search="@search" asp-route-page="@Model.Page" method="post">
+                                    <select name="role" aria-label="@user.UserName rolu" data-submit data-confirm="@user.UserName istifadəçisinin rolu dəyişsin?">
+                                        @foreach (var role in Enum.GetNames<UserRole>())
+                                        {
+                                            <option value="@role" selected="@(role == user.Role)">@role</option>
+                                        }
+                                    </select>
+                                </form>
+                            }
+                        </td>
+                        <td>@(user.IsPremium ? user.PremiumUntil!.Value.ToString("dd.MM.yyyy") + "-dək" : "Yoxdur")</td>
+                        <td>@user.CreatedAt.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (user.Id != currentUserId)
+                            {
+                                <form asp-action="ChangeBan" asp-route-id="@user.Id" asp-route-search="@search" asp-route-page="@Model.Page" method="post"
+                                      data-confirm="@(user.IsBanned ? $"{user.UserName} hesabı yenidən açılsın?" : $"{user.UserName} hesabı bağlansın? Dərhal saytdan çıxarılacaq.")">
+                                    <input type="hidden" name="isBanned" value="@(user.IsBanned ? "false" : "true")" />
+                                    <button class="btn btn-small @(user.IsBanned ? "btn-ghost" : "btn-danger")" type="submit">@(user.IsBanned ? "Hesabı aç" : "Banla")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="(Model.Page, Model.TotalPages, query)" />
+}

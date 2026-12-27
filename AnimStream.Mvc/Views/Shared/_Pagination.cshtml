@@ -1,0 +1,38 @@
+@model (int Page, int TotalPages, Dictionary<string, string> Query)
+@{
+    string GetUrl(int page)
+    {
+        var query = new Dictionary<string, string?>();
+
+        foreach (var item in Model.Query.Where(x => !string.IsNullOrEmpty(x.Value)))
+            query[item.Key] = item.Value;
+
+        query["page"] = page.ToString();
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Context.Request.Path, query);
+    }
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pagination" aria-label="Səhifələr">
+        @if (Model.Page > 1)
+        {
+            <a href="@GetUrl(Model.Page - 1)" aria-label="Əvvəlki səhifə"><svg class="icon"><use href="#i-left" /></svg></a>
+        }
+        @for (int i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+        {
+            if (i == Model.Page)
+            {
+                <span aria-current="page">@i</span>
+            }
+            else
+            {
+                <a href="@GetUrl(i)">@i</a>
+            }
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="@GetUrl(Model.Page + 1)" aria-label="Növbəti səhifə"><svg class="icon"><use href="#i-right" /></svg></a>
+        }
+    </nav>
+}

@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+AnimStream.Mvc/Storage/videos/*
+!AnimStream.Mvc/Storage/videos/demo-*.mp4
+AnimStream.Mvc/wwwroot/uploads/

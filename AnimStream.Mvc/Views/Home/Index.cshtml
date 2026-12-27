@@ -1,0 +1,154 @@
+@model HomeVM
+@{
+    ViewBag.BodyClass = "page-home";
+}
+
+@if (Model.Featured.Count > 0)
+{
+    <section class="hero" id="hero" aria-label="Seçilmiş animelər">
+        <div class="hero-slides">
+            @for (int i = 0; i < Model.Featured.Count; i++)
+            {
+                var anime = Model.Featured[i];
+                <article class="hero-slide @(i == 0 ? "is-active" : "")" aria-hidden="@(i == 0 ? "false" : "true")">
+                    <span class="hero-sun"></span>
+                    <div class="hero-image">
+                        <img src="@anime.BannerUrl" alt="" width="1920" height="1080" fetchpriority="@(i == 0 ? "high" : "low")" />
+                    </div>
+                    <div class="container hero-content">
+                        <h2 class="hero-title">@anime.Title</h2>
+                        <p class="hero-info">
+                            <span class="rating"><svg class="icon"><use href="#i-star" /></svg>@anime.Rating.ToString("0.0")</span>
+                            <span>@anime.ReleaseYear</span>
+                            <span>@string.Join(", ", anime.Genres)</span>
+                        </p>
+                        <p class="hero-text">@anime.Description</p>
+                        <p class="hero-buttons">
+                            @if (anime.FirstEpisodeId != null)
+                            {
+                                <a class="btn" asp-controller="Watch" asp-action="Index" asp-route-id="@anime.FirstEpisodeId"><svg class="icon"><use href="#i-play" /></svg>İzləməyə başla</a>
+                            }
+                            <a class="btn btn-ghost" asp-controller="Anime" asp-action="Details" asp-route-id="@anime.Id">Ətraflı</a>
+                        </p>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div class="hero-picker container" role="group" aria-label="Anime seç">
+            @for (int i = 0; i < Model.Featured.Count; i++)
+            {
+                <button type="button" class="hero-pick @(i == 0 ? "is-active" : "")" data-slide="@i" aria-label="@Model.Featured[i].Title">
+                    <img src="@Model.Featured[i].PosterUrl" alt="" width="80" height="120" />
+                    <span class="hero-timer"></span>
+                </button>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Continue.Count > 0)
+{
+    <section class="section container">
+        <h2 class="section-title">Qaldığın yerdən davam et</h2>
+        <div class="episode-grid episode-grid-small">
+            @foreach (var episode in Model.Continue)
+            {
+                <partial name="_EpisodeCard" model="episode" />
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Popular.Count > 0)
+{
+    <section class="section container">
+        <h2 class="section-title">Ən çox baxılanlar</h2>
+        <div class="top" id="top">
+            <div class="top-screen" aria-hidden="true">
+                @foreach (var anime in Model.Popular)
+                {
+                    <img src="@(anime.BannerUrl ?? anime.PosterUrl)" alt="" width="1920" height="1080" loading="lazy" class="@(anime == Model.Popular[0] ? "is-active" : "")" />
+                }
+            </div>
+            <ol class="top-list">
+                @for (int i = 0; i < Model.Popular.Count; i++)
+                {
+                    <li>
+                        <a class="top-item @(i == 0 ? "is-active" : "")" asp-controller="Anime" asp-action="Details" asp-route-id="@Model.Popular[i].Id">
+                            <span class="top-number">@(i + 1)</span>
+                            <span class="top-name">@Model.Popular[i].Title</span>
+                            <span class="top-views">@Model.Popular[i].ViewCount.ToShortNumber() baxış</span>
+                        </a>
+                    </li>
+                }
+            </ol>
+        </div>
+    </section>
+}
+
+@if (Model.NewEpisodes.Count > 0)
+{
+    <section class="section container">
+        <h2 class="section-title">Yeni bölümlər</h2>
+        <div class="episode-grid">
+            @foreach (var episode in Model.NewEpisodes)
+            {
+                <partial name="_EpisodeCard" model="episode" />
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Genres.Any(x => x.AnimeCount > 0))
+{
+    <section class="section container">
+        <h2 class="section-title">Janra görə seç</h2>
+        <div class="genres">
+            @foreach (var genre in Model.Genres.Where(x => x.AnimeCount > 0))
+            {
+                <a class="genre" asp-controller="Anime" asp-action="Index" asp-route-genreId="@genre.Id">
+                    <span class="genre-name">@genre.Name</span>
+                    <span class="genre-count">@genre.AnimeCount anime</span>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.NewAnimes.Count > 0)
+{
+    <section class="section container">
+        <div class="section-head">
+            <h2 class="section-title">Yeni əlavə olunanlar</h2>
+            <a class="link" asp-controller="Anime" asp-action="Index">Hamısına bax</a>
+        </div>
+        <div class="card-grid deal">
+            @foreach (var anime in Model.NewAnimes)
+            {
+                <partial name="_AnimeCard" model="anime" />
+            }
+        </div>
+    </section>
+}
+else
+{
+    <section class="section container empty">
+        <h2>Hələ anime yoxdur</h2>
+        <p>Admin paneldən ilk animeni əlavə et, burada görünəcək.</p>
+    </section>
+}
+
+@if (!Model.IsPremium)
+{
+    <section class="container">
+        <div class="premium-band">
+            <div>
+                <h2>Bütün bölümlər premium ilə açıqdır</h2>
+                <p>Premium işarəli bölümlərin hamısını izlə. Aylıq, 3 aylıq və illik plan var, abunə öz-özünə uzanmır.</p>
+                <a class="btn btn-dark" asp-controller="Membership" asp-action="Index">Planlara bax</a>
+            </div>
+            <span class="premium-sun" aria-hidden="true"></span>
+        </div>
+    </section>
+}

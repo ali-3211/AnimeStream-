@@ -1,0 +1,10 @@
+@model (string? Url, string Name)
+
+@if (string.IsNullOrEmpty(Model.Url))
+{
+    <span class="avatar" aria-hidden="true">@Model.Name.Substring(0, 1).ToUpperInvariant()</span>
+}
+else
+{
+    <img class="avatar" src="@Model.Url" alt="" />
+}

@@ -1,0 +1,85 @@
+@model AnimeFormVM
+@{
+    List<NameListVM> genres = ViewBag.Genres;
+    List<NameListVM> studios = ViewBag.Studios;
+}
+
+<div asp-validation-summary="ModelOnly" class="form-errors"></div>
+<div class="form-cols">
+    <div>
+        <div class="field">
+            <label asp-for="Title">Ad</label>
+            <input asp-for="Title" />
+            <span asp-validation-for="Title"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Description">Təsvir</label>
+            <textarea asp-for="Description" rows="6"></textarea>
+            <span asp-validation-for="Description"></span>
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="ReleaseYear">İl</label>
+                <input asp-for="ReleaseYear" />
+                <span asp-validation-for="ReleaseYear"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Rating">Reytinq</label>
+                <input asp-for="Rating" type="number" step="0.1" min="0" max="10" />
+                <span asp-validation-for="Rating"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Status">Status</label>
+                <select asp-for="Status">
+                    @foreach (var status in Enum.GetValues<AnimeStatus>())
+                    {
+                        <option value="@status">@status.ToText()</option>
+                    }
+                </select>
+                <span asp-validation-for="Status"></span>
+            </div>
+            <div class="field">
+                <label asp-for="StudioId">Studiya</label>
+                <select asp-for="StudioId">
+                    <option value="0">Seç</option>
+                    @foreach (var studio in studios)
+                    {
+                        <option value="@studio.Id">@studio.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="StudioId"></span>
+            </div>
+        </div>
+        <fieldset class="field">
+            <legend>Janrlar</legend>
+            <div class="checks">
+                @foreach (var genre in genres)
+                {
+                    <label class="chip"><input type="checkbox" name="GenreIds" value="@genre.Id" checked="@Model.GenreIds.Contains(genre.Id)" /><span>@genre.Name</span></label>
+                }
+            </div>
+            <span asp-validation-for="GenreIds"></span>
+        </fieldset>
+        <label class="check"><input asp-for="IsFeatured" /> Ana səhifədə böyük göstər (banner lazımdır)</label>
+    </div>
+    <div>
+        <div class="field">
+            <label asp-for="Poster">Poster (2:3)</label>
+            <label class="drop drop-poster">
+                <img src="@Model.PosterUrl" alt="" hidden="@(Model.PosterUrl == null)" />
+                <span>Şəkli bura at və ya seç</span>
+                <input asp-for="Poster" accept=".jpg,.jpeg,.png,.webp" data-preview />
+            </label>
+            <span asp-validation-for="Poster"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Banner">Banner (16:9)</label>
+            <label class="drop drop-banner">
+                <img src="@Model.BannerUrl" alt="" hidden="@(Model.BannerUrl == null)" />
+                <span>Şəkli bura at və ya seç</span>
+                <input asp-for="Banner" accept=".jpg,.jpeg,.png,.webp" data-preview />
+            </label>
+            <span asp-validation-for="Banner"></span>
+        </div>
+    </div>
+</div>

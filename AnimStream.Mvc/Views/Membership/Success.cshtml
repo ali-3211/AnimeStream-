@@ -1,0 +1,14 @@
+@model MembershipVM
+@{
+    ViewBag.Title = "Premium aktivdir";
+}
+
+<section class="message container">
+    <span class="message-sun is-happy" aria-hidden="true"><svg class="icon"><use href="#i-check" /></svg></span>
+    <h1>Premium aktivdir</h1>
+    <p>@Model.PremiumUntil!.Value.ToString("d MMMM yyyy") tarixinə qədər bütün bölümlər açıqdır.</p>
+    <p class="message-buttons">
+        <a class="btn" asp-controller="Anime" asp-action="Index">İzləməyə başla</a>
+        <a class="btn btn-ghost" asp-controller="Account" asp-action="Profile">Profilə bax</a>
+    </p>
+</section>

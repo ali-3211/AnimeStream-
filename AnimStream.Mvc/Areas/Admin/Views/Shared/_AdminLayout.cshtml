@@ -1,0 +1,41 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title | Admin</title>
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Potta+One&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin">
+    <partial name="_Icons" />
+    <aside class="admin-side">
+        <a class="logo" asp-area="" asp-controller="Home" asp-action="Index">AnimeStream</a>
+        <nav aria-label="Admin menyu">
+            <a asp-controller="Dashboard" asp-action="Index" class="@(controller == "Dashboard" ? "is-current" : "")">Ümumi baxış</a>
+            <a asp-controller="Anime" asp-action="Index" class="@(controller == "Anime" || controller == "Episode" ? "is-current" : "")">Animelər</a>
+            <a asp-controller="Genre" asp-action="Index" class="@(controller == "Genre" ? "is-current" : "")">Janrlar</a>
+            <a asp-controller="Studio" asp-action="Index" class="@(controller == "Studio" ? "is-current" : "")">Studiyalar</a>
+            <a asp-controller="User" asp-action="Index" class="@(controller == "User" ? "is-current" : "")">İstifadəçilər</a>
+        </nav>
+        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit">Çıxış (@User.Identity!.Name)</button>
+        </form>
+    </aside>
+    <main class="admin-main" id="content">
+        @RenderBody()
+    </main>
+    <partial name="_Toast" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+</body>
+</html>

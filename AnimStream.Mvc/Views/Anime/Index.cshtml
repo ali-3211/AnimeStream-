@@ -1,0 +1,73 @@
+@model AnimeCatalogVM
+@{
+    ViewBag.Title = "Kataloq";
+    var filter = Model.Filter;
+    var query = new Dictionary<string, string>
+    {
+        ["search"] = filter.Search ?? "",
+        ["genreId"] = filter.GenreId?.ToString() ?? "",
+        ["status"] = filter.Status?.ToString() ?? "",
+        ["sort"] = filter.Sort ?? ""
+    };
+}
+
+<section class="container page-top">
+    <h1 class="page-title">Kataloq</h1>
+
+    <form class="filter" method="get" id="filter">
+        <div class="filter-search">
+            <label for="filterSearch">Axtarış</label>
+            <input id="filterSearch" type="search" name="search" value="@filter.Search" placeholder="Ad və ya studiya" />
+        </div>
+        <div>
+            <label for="filterGenre">Janr</label>
+            <select id="filterGenre" name="genreId">
+                <option value="">Hamısı</option>
+                @foreach (var genre in Model.Genres)
+                {
+                    <option value="@genre.Id" selected="@(genre.Id == filter.GenreId)">@genre.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="filterStatus">Status</label>
+            <select id="filterStatus" name="status">
+                <option value="">Hamısı</option>
+                @foreach (var status in Enum.GetValues<AnimeStatus>())
+                {
+                    <option value="@status" selected="@(status == filter.Status)">@status.ToText()</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="filterSort">Sıralama</label>
+            <select id="filterSort" name="sort">
+                <option value="">Ən yeni</option>
+                <option value="popular" selected="@(filter.Sort == "popular")">Ən çox baxılan</option>
+                <option value="rating" selected="@(filter.Sort == "rating")">Reytinq</option>
+                <option value="name" selected="@(filter.Sort == "name")">Ada görə</option>
+            </select>
+        </div>
+        <button class="btn btn-ghost" type="submit">Tap</button>
+    </form>
+
+    @if (Model.Animes.Items.Count == 0)
+    {
+        <div class="empty">
+            <h2>Bu axtarışa uyğun anime yoxdur</h2>
+            <p>Başqa söz yaz və ya filtrləri sil.</p>
+            <a class="btn" asp-action="Index">Filtrləri sil</a>
+        </div>
+    }
+    else
+    {
+        <p class="result-count">@Model.Animes.TotalCount anime tapıldı</p>
+        <div class="card-grid">
+            @foreach (var anime in Model.Animes.Items)
+            {
+                <partial name="_AnimeCard" model="anime" />
+            }
+        </div>
+        <partial name="_Pagination" model="(Model.Animes.Page, Model.Animes.TotalPages, query)" />
+    }
+</section>

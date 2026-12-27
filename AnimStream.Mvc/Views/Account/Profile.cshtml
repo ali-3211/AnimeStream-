@@ -1,0 +1,86 @@
+@model ProfileVM
+@{
+    ViewBag.Title = "Profil";
+}
+
+<section class="container page-top profile">
+    <div class="profile-head">
+        <partial name="_Avatar" model="(Model.AvatarUrl, Model.UserName)" />
+        <div>
+            <h1>@Model.UserName</h1>
+            <p>@Model.Email</p>
+        </div>
+        <dl class="profile-stats">
+            <div><dt>Bitirdiyin bölüm</dt><dd>@Model.WatchedCount</dd></div>
+            <div><dt>Bəyəndiyin</dt><dd>@Model.LikeCount</dd></div>
+            <div><dt>Şərhin</dt><dd>@Model.CommentCount</dd></div>
+        </dl>
+    </div>
+
+    <div class="profile-premium @(Model.IsPremium ? "is-on" : "")">
+        @if (Model.IsPremium)
+        {
+            <p>Premium <strong>@Model.PremiumUntil!.Value.ToString("d MMMM yyyy")</strong> tarixinə qədər aktivdir.</p>
+            <a class="btn btn-small btn-dark" asp-controller="Membership" asp-action="Index">Müddəti uzat</a>
+        }
+        else
+        {
+            <p>Pulsuz hesabdasan. Premium bölümlər bağlıdır.</p>
+            <a class="btn btn-small btn-premium" asp-controller="Membership" asp-action="Index">Planlara bax</a>
+        }
+    </div>
+
+    <div class="profile-forms">
+        <form method="post" asp-action="UpdateProfile" enctype="multipart/form-data" class="form">
+            <h2>Məlumatlarım</h2>
+            <div class="field">
+                <label asp-for="Update.FullName">Ad və soyad</label>
+                <input asp-for="Update.FullName" autocomplete="name" />
+                <span asp-validation-for="Update.FullName"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Update.Avatar">Profil şəkli</label>
+                <input asp-for="Update.Avatar" accept=".jpg,.jpeg,.png,.webp" />
+                <small>jpg, png və ya webp, ən çox 5 MB</small>
+                <span asp-validation-for="Update.Avatar"></span>
+            </div>
+            <button class="btn btn-small" type="submit">Yadda saxla</button>
+        </form>
+
+        <form method="post" asp-action="ChangePassword" class="form">
+            <h2>Şifrəni dəyiş</h2>
+            <div class="field">
+                <label asp-for="Password.CurrentPassword">Hazırkı şifrə</label>
+                <input asp-for="Password.CurrentPassword" autocomplete="current-password" />
+                <span asp-validation-for="Password.CurrentPassword"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password.NewPassword">Yeni şifrə</label>
+                <input asp-for="Password.NewPassword" autocomplete="new-password" />
+                <span asp-validation-for="Password.NewPassword"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password.ConfirmPassword">Yeni şifrə təkrar</label>
+                <input asp-for="Password.ConfirmPassword" autocomplete="new-password" />
+                <span asp-validation-for="Password.ConfirmPassword"></span>
+            </div>
+            <button class="btn btn-small" type="submit">Şifrəni dəyiş</button>
+        </form>
+    </div>
+
+    @if (Model.Payments.Count > 0)
+    {
+        <h2 class="section-title">Ödənişlərim</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Tarix</th><th>Plan</th><th>Məbləğ</th></tr></thead>
+                <tbody>
+                    @foreach (var payment in Model.Payments)
+                    {
+                        <tr><td>@payment.CreatedAt.ToString("dd.MM.yyyy")</td><td>@payment.PlanName</td><td>$@payment.Amount.ToString("0.00")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

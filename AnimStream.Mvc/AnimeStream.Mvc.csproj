@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>animestream-mvc</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,8 +15,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AnimesStream.Buisnes\AnimeStream.Buisnes.csproj" />
     <ProjectReference Include="..\AnimeStream.Core\AnimeStream.Core.csproj" />
     <ProjectReference Include="..\AnimeStream.Dal\AnimeStream.Dal.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Storage\videos\*" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

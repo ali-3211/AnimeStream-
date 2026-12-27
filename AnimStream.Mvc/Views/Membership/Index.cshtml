@@ -1,0 +1,49 @@
+@model MembershipVM
+@{
+    ViewBag.Title = "Premium";
+    ViewBag.BodyClass = "page-premium";
+}
+
+<section class="premium">
+    <span class="premium-bigsun" aria-hidden="true"></span>
+    <div class="container premium-row">
+        <div class="premium-text">
+            <h1>Bütün bölümlər, dayanmadan</h1>
+            <p>Pulsuz bölümlərə hamı baxa bilər. Premium ilə qalanları da açılır.</p>
+            <ul>
+                <li><svg class="icon"><use href="#i-check" /></svg>Premium işarəli bölümlərin hamısı</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Bir dəfəlik ödəniş, abunə öz-özünə uzanmır</li>
+                <li><svg class="icon"><use href="#i-check" /></svg>Müddət bitməmiş yenə alsan, günlər üstünə gəlir</li>
+            </ul>
+        </div>
+
+        <form class="plans" asp-action="Checkout" method="post">
+            @if (Model.IsPremium)
+            {
+                <p class="plans-status">Premium @Model.PremiumUntil!.Value.ToString("d MMMM yyyy") tarixinə qədər aktivdir</p>
+            }
+            <fieldset>
+                <legend>Plan seç</legend>
+                @for (int i = 0; i < Model.Plans.Count; i++)
+                {
+                    var plan = Model.Plans[i];
+                    <label class="plan">
+                        <input type="radio" name="planId" value="@plan.Id" checked="@(i == Model.Plans.Count - 1)" />
+                        <span class="plan-dot"></span>
+                        <span class="plan-name"><strong>@plan.Name</strong><small>@plan.Description</small></span>
+                        <span class="plan-price"><strong>$@plan.Price.ToString("0.00")</strong><small>ayda $@plan.MonthlyPrice.ToString("0.00")</small></span>
+                    </label>
+                }
+            </fieldset>
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <button class="btn btn-premium" type="submit">Kartla ödə</button>
+            }
+            else
+            {
+                <a class="btn btn-premium" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index")">Ödəmək üçün daxil ol</a>
+            }
+            <p class="plans-note">Ödəniş Stripe səhifəsində edilir, kart məlumatın bizdə saxlanmır.</p>
+        </form>
+    </div>
+</section>

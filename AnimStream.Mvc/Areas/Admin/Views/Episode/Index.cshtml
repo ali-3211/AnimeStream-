@@ -1,0 +1,63 @@
+@model AnimeSeasonsVM
+@{
+    ViewBag.Title = Model.AnimeTitle;
+}
+
+<div class="admin-head">
+    <img class="head-poster" src="@Model.PosterUrl" alt="" width="48" height="72" />
+    <h1>@Model.AnimeTitle</h1>
+    <a class="btn btn-small btn-ghost" asp-controller="Anime" asp-action="Update" asp-route-id="@Model.AnimeId">Məlumatı düzəlt</a>
+    <a class="btn btn-small btn-ghost" asp-area="" asp-controller="Anime" asp-action="Details" asp-route-id="@Model.AnimeId">Saytda bax</a>
+</div>
+
+@foreach (var season in Model.Seasons)
+{
+    <section class="panel season-panel">
+        <div class="panel-head">
+            <h2>@season.SeasonNumber. sezon @season.Title</h2>
+            <a class="btn btn-small" asp-action="Create" asp-route-seasonId="@season.Id"><svg class="icon"><use href="#i-upload" /></svg>Bölüm yüklə</a>
+            <form asp-action="DeleteSeason" asp-route-id="@season.Id" asp-route-animeId="@Model.AnimeId" method="post" data-confirm="@season.SeasonNumber. sezon və içindəki @season.Episodes.Count bölüm silinsin?">
+                <button class="icon-btn" type="submit" aria-label="@season.SeasonNumber. sezonu sil"><svg class="icon"><use href="#i-trash" /></svg></button>
+            </form>
+        </div>
+        @if (season.Episodes.Count == 0)
+        {
+            <p class="muted">Bu sezonda bölüm yoxdur. İlk videonu yüklə.</p>
+        }
+        else
+        {
+            <ul class="admin-episodes">
+                @foreach (var episode in season.Episodes)
+                {
+                    <li>
+                        <img src="@episode.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" />
+                        <span><strong>@episode.EpisodeNumber. @episode.Title</strong><small>@episode.DurationSeconds.ToDuration(), @episode.ViewCount baxış@(episode.IsPremium ? ", premium" : "")</small></span>
+                        <span class="row-actions">
+                            <a class="icon-btn" asp-area="" asp-controller="Watch" asp-action="Index" asp-route-id="@episode.Id" aria-label="@episode.Title izlə"><svg class="icon"><use href="#i-play" /></svg></a>
+                            <a class="icon-btn" asp-action="Update" asp-route-id="@episode.Id" aria-label="@episode.Title düzəlt"><svg class="icon"><use href="#i-edit" /></svg></a>
+                            <form asp-action="Delete" asp-route-id="@episode.Id" asp-route-animeId="@Model.AnimeId" method="post" data-confirm="@episode.EpisodeNumber. bölüm silinsin?">
+                                <button class="icon-btn" type="submit" aria-label="@episode.Title sil"><svg class="icon"><use href="#i-trash" /></svg></button>
+                            </form>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+<form class="form panel season-form" asp-action="CreateSeason" method="post">
+    <h2>Yeni sezon</h2>
+    <input type="hidden" asp-for="NewSeason.AnimeId" />
+    <div class="field-row">
+        <div class="field">
+            <label asp-for="NewSeason.SeasonNumber">Nömrə</label>
+            <input asp-for="NewSeason.SeasonNumber" min="1" max="100" />
+        </div>
+        <div class="field field-wide">
+            <label asp-for="NewSeason.Title">Ad (boş qala bilər)</label>
+            <input asp-for="NewSeason.Title" />
+        </div>
+        <button class="btn btn-small" type="submit">Sezon əlavə et</button>
+    </div>
+</form>

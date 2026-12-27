@@ -1,0 +1,13 @@
+@model AnimeFormVM
+@{
+    ViewBag.Title = "Yeni anime";
+}
+
+<div class="admin-head">
+    <h1>Yeni anime</h1>
+</div>
+
+<form method="post" asp-action="Create" enctype="multipart/form-data" class="form panel">
+    <partial name="_Form" model="Model" />
+    <button class="btn" type="submit">Əlavə et</button>
+</form>

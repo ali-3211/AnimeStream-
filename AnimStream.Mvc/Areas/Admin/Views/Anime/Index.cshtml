@@ -1,0 +1,55 @@
+@model PaginatedVM<AnimeListVM>
+@{
+    ViewBag.Title = "Animelər";
+    string? search = ViewBag.Search;
+    var query = new Dictionary<string, string> { ["search"] = search ?? "" };
+}
+
+<div class="admin-head">
+    <h1>Animelər</h1>
+    <form class="admin-search" method="get">
+        <input type="search" name="search" value="@search" placeholder="Anime adı" aria-label="Anime axtar" />
+        <button class="btn btn-small btn-ghost" type="submit">Axtar</button>
+    </form>
+    <a class="btn btn-small" asp-action="Create"><svg class="icon"><use href="#i-plus" /></svg>Yeni anime</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="muted">Anime tapılmadı.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Anime</th><th>Studiya</th><th>Status</th><th>Bölüm</th><th>Baxış</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var anime in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <span class="anime-cell">
+                                <img src="@anime.PosterUrl" alt="" width="40" height="60" loading="lazy" />
+                                <span><strong>@anime.Title</strong><small>@anime.ReleaseYear@(anime.IsFeatured ? ", ana səhifədə" : "")</small></span>
+                            </span>
+                        </td>
+                        <td>@anime.StudioName</td>
+                        <td>@anime.Status.ToText()</td>
+                        <td>@anime.EpisodeCount</td>
+                        <td>@anime.ViewCount</td>
+                        <td>
+                            <span class="row-actions">
+                                <a class="btn btn-small btn-ghost" asp-controller="Episode" asp-action="Index" asp-route-id="@anime.Id">Bölümlər</a>
+                                <a class="icon-btn" asp-action="Update" asp-route-id="@anime.Id" aria-label="@anime.Title düzəlt"><svg class="icon"><use href="#i-edit" /></svg></a>
+                                <form asp-action="Delete" asp-route-id="@anime.Id" method="post" data-confirm="&quot;@anime.Title&quot; bütün bölümləri ilə silinsin?">
+                                    <button class="icon-btn" type="submit" aria-label="@anime.Title sil"><svg class="icon"><use href="#i-trash" /></svg></button>
+                                </form>
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="(Model.Page, Model.TotalPages, query)" />
+}

@@ -1,0 +1,44 @@
+@model EpisodeFormVM
+
+<input type="hidden" asp-for="SeasonId" />
+<input type="hidden" asp-for="AnimeId" />
+<input type="hidden" asp-for="DurationSeconds" />
+<p class="form-errors" data-error hidden></p>
+<div class="form-cols">
+    <div>
+        <div class="field">
+            <label asp-for="Video">Video</label>
+            <label class="drop drop-video">
+                <video muted playsinline hidden></video>
+                <span>mp4 və ya webm faylını bura at (ən çox 1 GB)</span>
+                <input asp-for="Video" accept=".mp4,.webm" />
+            </label>
+            <small data-file>@(Model.Id == 0 ? "Fayl seçilməyib" : "Yeni fayl seçməsən, köhnə video qalır")</small>
+        </div>
+    </div>
+    <div>
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="EpisodeNumber">Bölüm</label>
+                <input asp-for="EpisodeNumber" min="1" />
+            </div>
+            <div class="field field-wide">
+                <label asp-for="Title">Ad</label>
+                <input asp-for="Title" required maxlength="150" />
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Thumbnail">Kiçik şəkil</label>
+            <label class="drop drop-banner">
+                <img src="@Model.ThumbnailUrl" alt="" hidden="@(Model.ThumbnailUrl == null)" />
+                <span>Seçməsən, videodan özü götürüləcək</span>
+                <input asp-for="Thumbnail" accept=".jpg,.jpeg,.png,.webp" data-preview />
+            </label>
+        </div>
+        <label class="check"><input asp-for="IsPremium" /> Yalnız premium üzvlər baxa bilsin</label>
+    </div>
+</div>
+<div class="upload" data-upload hidden>
+    <span class="upload-bar"><span></span></span>
+    <span class="upload-text">0%</span>
+</div>

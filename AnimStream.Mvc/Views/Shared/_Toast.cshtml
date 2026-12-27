@@ -1,0 +1,10 @@
+<div class="toasts" id="toasts" role="status" aria-live="polite">
+    @if (TempData["Success"] != null)
+    {
+        <p class="toast">@TempData["Success"]</p>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <p class="toast toast-error">@TempData["Error"]</p>
+    }
+</div>

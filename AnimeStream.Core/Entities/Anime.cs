@@ -1,10 +1,5 @@
-﻿using AnimeStream.Core.Entities.Common;
+using AnimeStream.Core.Entities.Common;
 using AnimeStream.Core.Enums;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace AnimeStream.Core.Entities
 {
@@ -17,6 +12,7 @@ namespace AnimeStream.Core.Entities
         public int ReleaseYear { get; set; }
         public double Rating { get; set; }
         public int ViewCount { get; set; }
+        public bool IsFeatured { get; set; }
         public AnimeStatus Status { get; set; }
 
         public int StudioId { get; set; }
@@ -24,6 +20,6 @@ namespace AnimeStream.Core.Entities
 
         public ICollection<AnimeGenre> AnimeGenres { get; set; } = new List<AnimeGenre>();
         public ICollection<Season> Seasons { get; set; } = new List<Season>();
-        public ICollection<Comment> Comments { get; set; } = new List<Comment>();
+        public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
     }
 }

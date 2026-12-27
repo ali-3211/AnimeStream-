@@ -1,12 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
 using AnimeStream.Core.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace AnimeStream.Dal.Context
 {
@@ -23,29 +17,16 @@ namespace AnimeStream.Dal.Context
         public DbSet<Season> Seasons { get; set; }
         public DbSet<Episode> Episodes { get; set; }
         public DbSet<Comment> Comments { get; set; }
+        public DbSet<EpisodeLike> EpisodeLikes { get; set; }
+        public DbSet<Favorite> Favorites { get; set; }
+        public DbSet<WatchHistory> WatchHistories { get; set; }
+        public DbSet<MembershipPlan> MembershipPlans { get; set; }
+        public DbSet<Payment> Payments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
-
-            builder.Entity<AnimeGenre>()
-                .HasKey(ag => new { ag.AnimeId, ag.GenreId });
-
-            builder.Entity<AnimeGenre>()
-                .HasOne(ag => ag.Anime)
-                .WithMany(a => a.AnimeGenres)
-                .HasForeignKey(ag => ag.AnimeId);
-
-            builder.Entity<AnimeGenre>()
-                .HasOne(ag => ag.Genre)
-                .WithMany(g => g.AnimeGenres)
-                .HasForeignKey(ag => ag.GenreId);
-
-            builder.Entity<Anime>()
-                .HasOne(a => a.Studio)
-                .WithMany(s => s.Animes)
-                .HasForeignKey(a => a.StudioId)
-                .OnDelete(DeleteBehavior.Restrict);
+            builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         }
     }
 }

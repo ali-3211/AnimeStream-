@@ -1,0 +1,17 @@
+@model EpisodeFormVM
+@{
+    ViewBag.Title = "Bölüm yüklə";
+}
+
+<div class="admin-head">
+    <h1>Bölüm yüklə</h1>
+    <p>@Model.AnimeTitle, @Model.SeasonNumber. sezon</p>
+</div>
+
+<form method="post" asp-action="Create" enctype="multipart/form-data" class="form panel" id="episodeForm" data-new="1">
+    <partial name="_Form" model="Model" />
+    <div class="form-buttons">
+        <button class="btn" type="submit">Yüklə</button>
+        <a class="btn btn-ghost" asp-action="Index" asp-route-id="@Model.AnimeId">Geri</a>
+    </div>
+</form>

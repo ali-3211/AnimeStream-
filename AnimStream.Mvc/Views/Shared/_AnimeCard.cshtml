@@ -1,0 +1,23 @@
+@model AnimeCardVM
+
+<a class="card" asp-controller="Anime" asp-action="Details" asp-route-id="@Model.Id">
+    <span class="card-poster">
+        <img src="@Model.PosterUrl" alt="" width="300" height="450" loading="lazy" />
+        @if (Model.Status == AnimeStatus.Upcoming)
+        {
+            <span class="card-label">Tezliklə</span>
+        }
+    </span>
+    <span class="card-title">@Model.Title</span>
+    <span class="card-info">
+        <span>@Model.ReleaseYear</span>
+        @if (Model.EpisodeCount > 0)
+        {
+            <span>@Model.EpisodeCount bölüm</span>
+        }
+        @if (Model.Rating > 0)
+        {
+            <span class="rating"><svg class="icon"><use href="#i-star" /></svg>@Model.Rating.ToString("0.0")</span>
+        }
+    </span>
+</a>

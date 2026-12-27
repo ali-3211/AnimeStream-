@@ -1,0 +1,27 @@
+@model int
+@{
+    ViewBag.Title = "Xəta";
+    var title = "Nəsə səhv getdi";
+    var text = "Səhifəni yenilə. Alınmasa, bir az sonra yenidən yoxla.";
+
+    if (Model == 404)
+    {
+        title = "Bu səhifə tapılmadı";
+        text = "Link köhnə ola bilər və ya anime silinib. Kataloqdan başqasını seçə bilərsən.";
+    }
+    else if (Model == 403)
+    {
+        title = "Bura girişin yoxdur";
+        text = "Bu bölmə yalnız icazəsi olan hesablar üçündür.";
+    }
+}
+
+<section class="message container">
+    <span class="message-sun" aria-hidden="true">@Model</span>
+    <h1>@title</h1>
+    <p>@text</p>
+    <p class="message-buttons">
+        <a class="btn" asp-area="" asp-controller="Home" asp-action="Index">Ana səhifəyə qayıt</a>
+        <a class="btn btn-ghost" asp-area="" asp-controller="Anime" asp-action="Index">Kataloqa bax</a>
+    </p>
+</section>

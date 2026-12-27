@@ -1,0 +1,26 @@
+@model List<AnimeCardVM>
+@{
+    ViewBag.Title = "Siyahım";
+}
+
+<section class="container page-top">
+    <h1 class="page-title">Siyahım</h1>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <h2>Siyahın boşdur</h2>
+            <p>Anime səhifəsində "Siyahıma əlavə et" düyməsini bas, burada yığılacaq.</p>
+            <a class="btn" asp-controller="Anime" asp-action="Index">Kataloqa bax</a>
+        </div>
+    }
+    else
+    {
+        <div class="card-grid">
+            @foreach (var anime in Model)
+            {
+                <partial name="_AnimeCard" model="anime" />
+            }
+        </div>
+    }
+</section>

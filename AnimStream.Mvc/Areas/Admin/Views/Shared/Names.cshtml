@@ -1,0 +1,27 @@
+@model List<NameListVM>
+
+<div class="admin-head">
+    <h1>@ViewBag.Title</h1>
+</div>
+
+<form class="form panel name-form" asp-action="Create" method="post">
+    <label for="newName">@ViewBag.NewText</label>
+    <input id="newName" name="Name" required minlength="2" maxlength="50" />
+    <button class="btn btn-small" type="submit">Əlavə et</button>
+</form>
+
+<ul class="names">
+    @foreach (var item in Model)
+    {
+        <li>
+            <form asp-action="Update" asp-route-id="@item.Id" method="post">
+                <input name="Name" value="@item.Name" required minlength="2" maxlength="50" aria-label="@item.Name adı" />
+                <button class="btn btn-small btn-ghost" type="submit">Yadda saxla</button>
+            </form>
+            <span>@item.AnimeCount anime</span>
+            <form asp-action="Delete" asp-route-id="@item.Id" method="post" data-confirm="&quot;@item.Name&quot; silinsin?">
+                <button class="icon-btn" type="submit" aria-label="@item.Name sil"><svg class="icon"><use href="#i-trash" /></svg></button>
+            </form>
+        </li>
+    }
+</ul>

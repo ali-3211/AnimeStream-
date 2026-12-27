@@ -1,0 +1,170 @@
+@model WatchVM
+@{
+    var episode = Model.Episode;
+    ViewBag.Title = $"{episode.AnimeTitle}, {episode.EpisodeNumber}. bölüm";
+    ViewBag.BodyClass = "page-watch";
+    var isLoggedIn = User.Identity!.IsAuthenticated;
+    var returnUrl = Url.Action("Index", "Watch", new { id = episode.Id });
+}
+
+<div class="watch container">
+    <div class="watch-main">
+        @if (Model.CanWatch)
+        {
+            <div class="player" id="player" tabindex="0"
+                 data-id="@episode.Id"
+                 data-position="@episode.Position"
+                 data-logged="@(isLoggedIn ? "1" : "")"
+                 data-next="@(Model.NextEpisode != null ? Url.Action("Index", "Watch", new { id = Model.NextEpisode.Id }) : "")">
+                <video src="@Url.Action("Stream", "Watch", new { id = episode.Id })" poster="@episode.ThumbnailUrl" preload="metadata" playsinline></video>
+
+                <button type="button" class="player-big" aria-label="Oynat"><svg class="icon"><use href="#i-play" /></svg></button>
+                <span class="player-loader" hidden></span>
+                <p class="player-error" hidden>Video açılmadı. Səhifəni yenilə.</p>
+
+                @if (episode.Position > 5)
+                {
+                    <p class="player-resume">Qaldığın yerdən (@episode.Position.ToDuration()) davam edir <button type="button">Əvvəldən başla</button></p>
+                }
+
+                <div class="player-bar">
+                    <div class="player-seek">
+                        <span class="player-buffer"></span>
+                        <span class="player-played"></span>
+                        <input type="range" min="0" max="1000" value="0" step="1" aria-label="Videonun yeri" />
+                        <span class="player-tip" hidden></span>
+                    </div>
+                    <div class="player-buttons">
+                        <button type="button" data-action="play" aria-label="Oynat"><svg class="icon"><use href="#i-play" /></svg></button>
+                        @if (Model.NextEpisode != null)
+                        {
+                            <a asp-action="Index" asp-route-id="@Model.NextEpisode.Id" aria-label="Növbəti bölüm"><svg class="icon"><use href="#i-next" /></svg></a>
+                        }
+                        <button type="button" data-action="mute" aria-label="Səsi bağla"><svg class="icon"><use href="#i-volume" /></svg></button>
+                        <input class="player-volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Səs" />
+                        <span class="player-time"><span data-current>0:00</span> / <span data-duration>@episode.DurationSeconds.ToDuration()</span></span>
+                        <span class="player-space"></span>
+                        <button type="button" data-action="speed" aria-label="Sürət">1x</button>
+                        <button type="button" data-action="pip" aria-label="Kiçik pəncərə"><svg class="icon"><use href="#i-pip" /></svg></button>
+                        <button type="button" data-action="full" aria-label="Tam ekran"><svg class="icon"><use href="#i-full" /></svg></button>
+                    </div>
+                </div>
+
+                @if (Model.NextEpisode != null)
+                {
+                    <div class="player-next" hidden>
+                        <img src="@Model.NextEpisode.ThumbnailUrl" alt="" width="640" height="360" />
+                        <div>
+                            <p>Növbəti: @Model.NextEpisode.EpisodeNumber. bölüm, @Model.NextEpisode.Title</p>
+                            <p>
+                                <a class="btn btn-small" asp-action="Index" asp-route-id="@Model.NextEpisode.Id"><span>İzlə (<span data-count>8</span>)</span></a>
+                                <button type="button" class="btn btn-small btn-ghost" data-cancel>Dayan</button>
+                            </p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="player player-locked">
+                <img src="@episode.ThumbnailUrl" alt="" width="640" height="360" />
+                <div class="locked-text">
+                    <svg class="icon"><use href="#i-lock" /></svg>
+                    <h2>Bu bölüm premium üzvlər üçündür</h2>
+                    <p>Plan seçən kimi bölüm açılır.</p>
+                    <a class="btn btn-premium" asp-controller="Membership" asp-action="Index">Planlara bax</a>
+                    @if (!isLoggedIn)
+                    {
+                        <p>Premium hesabın var? <a class="link" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Daxil ol</a></p>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="watch-head">
+            <div>
+                <h1>@episode.Title</h1>
+                <p>
+                    <a class="link" asp-controller="Anime" asp-action="Details" asp-route-id="@episode.AnimeId">@episode.AnimeTitle</a>
+                    <span>@episode.SeasonNumber. sezon, @episode.EpisodeNumber. bölüm</span>
+                    <span>@episode.ViewCount.ToShortNumber() baxış</span>
+                </p>
+            </div>
+            <button type="button" class="like-btn @(Model.IsLiked ? "is-on" : "")" data-like="@episode.Id" aria-pressed="@(Model.IsLiked ? "true" : "false")" aria-label="Bəyən">
+                <span class="like-rays" aria-hidden="true"></span>
+                <svg class="icon"><use href="#i-heart" /></svg>
+                <span data-count>@Model.LikeCount</span>
+            </button>
+        </div>
+
+        <section class="comments" id="comments" data-episode="@episode.Id">
+            <h2 class="section-title">Şərhlər <span id="commentCount">@Model.CommentCount</span></h2>
+
+            @if (isLoggedIn)
+            {
+                <form class="comment-form" id="commentForm">
+                    <label class="sr-only" for="commentText">Şərh yaz</label>
+                    <textarea id="commentText" name="Content" rows="2" maxlength="1000" placeholder="Bölüm haqqında nə düşünürsən?" required></textarea>
+                    <button class="btn btn-small" type="submit">Göndər</button>
+                </form>
+                <template id="replyTemplate">
+                    <form class="comment-form reply-form">
+                        <textarea name="Content" rows="2" maxlength="1000" aria-label="Cavab yaz" required></textarea>
+                        <button class="btn btn-small" type="submit">Cavab ver</button>
+                        <button class="btn btn-small btn-ghost" type="button" data-cancel>Ləğv et</button>
+                    </form>
+                </template>
+            }
+            else
+            {
+                <p class="comment-login"><a class="link" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Daxil ol</a>, sonra şərh yaz və bəyən.</p>
+            }
+
+            <ul class="comment-list" id="commentList">
+                @foreach (var comment in Model.Comments)
+                {
+                    <partial name="_Comment" model="comment" />
+                }
+            </ul>
+            <p class="comment-empty" id="commentEmpty" hidden="@(Model.Comments.Count > 0)">Hələ şərh yoxdur. Birinci sən yaz.</p>
+        </section>
+    </div>
+
+    <aside class="watch-side" aria-label="Bölümlər">
+        @foreach (var season in Model.Seasons)
+        {
+            <details class="side-season" open="@(season.SeasonNumber == episode.SeasonNumber)">
+                <summary>@season.SeasonNumber. sezon <span>@season.Episodes.Count bölüm</span></summary>
+                <ol>
+                    @foreach (var item in season.Episodes)
+                    {
+                        <li>
+                            <a class="side-episode @(item.Id == episode.Id ? "is-current" : "") @(item.IsFinished ? "is-finished" : "")" asp-action="Index" asp-route-id="@item.Id" aria-current="@(item.Id == episode.Id ? "page" : null)">
+                                <span class="episode-thumb">
+                                    <img src="@item.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" />
+                                    @if (item.Percent > 0)
+                                    {
+                                        <span class="progress"><span style="width:@item.Percent%"></span></span>
+                                    }
+                                </span>
+                                <span class="side-text">
+                                    <strong>@item.EpisodeNumber. @item.Title</strong>
+                                    <span>@item.DurationSeconds.ToDuration()</span>
+                                </span>
+                                @if (item.IsPremium)
+                                {
+                                    <svg class="icon side-lock" aria-label="Premium"><use href="#i-star" /></svg>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ol>
+            </details>
+        }
+    </aside>
+</div>
+
+@section Scripts {
+    <script src="~/js/watch.js" asp-append-version="true"></script>
+}
