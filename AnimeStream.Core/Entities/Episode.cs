@@ -14,7 +14,7 @@ namespace AnimeStream.Core.Entities
         public string VideoUrl { get; set; } = null!;
         public string? ThumbnailUrl { get; set; }
         public int DurationMinutes { get; set; }
-
+        
         public int SeasonId { get; set; }
         public Season Season { get; set; } = null!;
     }
