@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AnimesStream.Buisnes/AnimeStream.Buisnes.csproj" />
+  <Project Path="AnimeStream.Core/AnimeStream.Core.csproj" />
+  <Project Path="AnimeStream.Dal/AnimeStream.Dal.csproj" />
+  <Project Path="AnimStream.Mvc/AnimeStream.Mvc.csproj" />
+</Solution>
