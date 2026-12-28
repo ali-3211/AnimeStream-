@@ -1,9 +1,9 @@
-using AnimeStream.Buisnes.ViewModels.DashboardVMs;
+using AnimeStream.Buisnes.DTOs.DashboardDtos;
 
 namespace AnimeStream.Buisnes.Services.Interfaces
 {
     public interface IDashboardService
     {
-        Task<DashboardVM> GetAsync();
+        Task<DashboardDto> GetAsync();
     }
 }

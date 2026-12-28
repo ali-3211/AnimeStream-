@@ -1,5 +1,5 @@
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.AnimeVMs;
+using AnimeStream.Buisnes.DTOs.AnimeDtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AnimeStream.Mvc.Areas.Admin.Controllers
@@ -28,7 +28,7 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
         public async Task<IActionResult> Find(string? search)
         {
             if (string.IsNullOrWhiteSpace(search))
-                return Json(new List<AniListVM>());
+                return Json(new List<AniListDto>());
 
             var animes = await _aniListService.SearchAsync(search.Trim());
             if (animes == null)
@@ -40,51 +40,51 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
         public async Task<IActionResult> Create()
         {
             await LoadListsAsync();
-            return View(new AnimeFormVM());
+            return View(new AnimeFormDto());
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(AnimeFormVM vm)
+        public async Task<IActionResult> Create(AnimeFormDto dto)
         {
             if (ModelState.IsValid)
             {
-                var result = await _animeService.CreateAsync(vm);
+                var result = await _animeService.CreateAsync(dto);
                 if (result.Success)
                 {
                     ShowMessage(result);
-                    return RedirectToAction("Index", "Episode", new { id = vm.Id });
+                    return RedirectToAction("Index", "Episode", new { id = dto.Id });
                 }
 
                 ModelState.AddModelError("", result.Message!);
             }
 
             await LoadListsAsync();
-            return View(vm);
+            return View(dto);
         }
 
         public async Task<IActionResult> Update(int id)
         {
-            var vm = await _animeService.GetForUpdateAsync(id);
-            if (vm == null)
+            var dto = await _animeService.GetForUpdateAsync(id);
+            if (dto == null)
                 return NotFound();
 
             await LoadListsAsync();
-            return View(vm);
+            return View(dto);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(AnimeFormVM vm)
+        public async Task<IActionResult> Update(AnimeFormDto dto)
         {
-            var current = await _animeService.GetForUpdateAsync(vm.Id);
+            var current = await _animeService.GetForUpdateAsync(dto.Id);
             if (current == null)
                 return NotFound();
 
-            vm.PosterUrl = current.PosterUrl;
-            vm.BannerUrl = current.BannerUrl;
+            dto.PosterUrl = current.PosterUrl;
+            dto.BannerUrl = current.BannerUrl;
 
             if (ModelState.IsValid)
             {
-                var result = await _animeService.UpdateAsync(vm);
+                var result = await _animeService.UpdateAsync(dto);
                 if (result.Success)
                 {
                     ShowMessage(result);
@@ -95,7 +95,7 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
             }
 
             await LoadListsAsync();
-            return View(vm);
+            return View(dto);
         }
 
         [HttpPost]

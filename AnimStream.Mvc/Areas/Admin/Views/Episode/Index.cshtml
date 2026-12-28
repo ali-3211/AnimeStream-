@@ -1,4 +1,4 @@
-@model AnimeSeasonsVM
+@model AnimeSeasonsDto
 @{
     ViewBag.Title = Model.AnimeTitle;
 }
@@ -56,7 +56,7 @@
         </div>
         <div class="field field-wide">
             <label asp-for="NewSeason.Title">Ad (boş qala bilər)</label>
-            <input asp-for="NewSeason.Title" />
+            <input asp-for="NewSeason.Title" maxlength="150" />
         </div>
         <button class="btn btn-small" type="submit">Sezon əlavə et</button>
     </div>

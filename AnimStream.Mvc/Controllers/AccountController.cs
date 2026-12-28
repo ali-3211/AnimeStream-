@@ -1,5 +1,5 @@
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.AccountVMs;
+using AnimeStream.Buisnes.DTOs.UserDtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,12 +7,12 @@ namespace AnimeStream.Mvc.Controllers
 {
     public class AccountController : BaseController
     {
-        private readonly IAccountService _accountService;
+        private readonly IUserService _userService;
         private readonly IAnimeService _animeService;
 
-        public AccountController(IAccountService accountService, IAnimeService animeService)
+        public AccountController(IUserService userService, IAnimeService animeService)
         {
-            _accountService = accountService;
+            _userService = userService;
             _animeService = animeService;
         }
 
@@ -27,24 +27,24 @@ namespace AnimeStream.Mvc.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Register(RegisterVM vm, string? returnUrl)
+        public async Task<IActionResult> Register(RegisterDto dto, string? returnUrl)
         {
             ViewBag.ReturnUrl = returnUrl;
             ViewBag.Posters = await _animeService.GetWallAsync();
 
             if (!ModelState.IsValid)
-                return View(vm);
+                return View(dto);
 
-            var errors = await _accountService.RegisterAsync(vm);
+            var errors = await _userService.RegisterAsync(dto);
             if (errors.Count > 0)
             {
                 foreach (var error in errors)
                     ModelState.AddModelError("", error);
 
-                return View(vm);
+                return View(dto);
             }
 
-            TempData["Success"] = $"Xoş gəldin, {vm.UserName}";
+            TempData["Success"] = $"Xoş gəldin, {dto.UserName}";
             return RedirectBack(returnUrl);
         }
 
@@ -59,19 +59,19 @@ namespace AnimeStream.Mvc.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Login(LoginVM vm, string? returnUrl)
+        public async Task<IActionResult> Login(LoginDto dto, string? returnUrl)
         {
             ViewBag.ReturnUrl = returnUrl;
             ViewBag.Posters = await _animeService.GetWallAsync();
 
             if (!ModelState.IsValid)
-                return View(vm);
+                return View(dto);
 
-            var result = await _accountService.LoginAsync(vm);
+            var result = await _userService.LoginAsync(dto);
             if (!result.Success)
             {
                 ModelState.AddModelError("", result.Message!);
-                return View(vm);
+                return View(dto);
             }
 
             return RedirectBack(returnUrl);
@@ -80,27 +80,27 @@ namespace AnimeStream.Mvc.Controllers
         [HttpPost]
         public async Task<IActionResult> Logout()
         {
-            await _accountService.LogoutAsync();
+            await _userService.LogoutAsync();
             return RedirectToAction("Index", "Home");
         }
 
         [Authorize]
         public async Task<IActionResult> Profile()
         {
-            var vm = await _accountService.GetProfileAsync(UserId!);
-            if (vm == null)
+            var dto = await _userService.GetProfileAsync(UserId!);
+            if (dto == null)
                 return NotFound();
 
-            return View(vm);
+            return View(dto);
         }
 
         [HttpPost]
         [Authorize]
-        public async Task<IActionResult> UpdateProfile([Bind(Prefix = "Update")] ProfileUpdateVM update)
+        public async Task<IActionResult> UpdateProfile([Bind(Prefix = "Update")] ProfileUpdateDto update)
         {
             if (ModelState.IsValid)
             {
-                var result = await _accountService.UpdateProfileAsync(UserId!, update);
+                var result = await _userService.UpdateProfileAsync(UserId!, update);
                 if (result.Success)
                 {
                     ShowMessage(result);
@@ -110,17 +110,17 @@ namespace AnimeStream.Mvc.Controllers
                 ModelState.AddModelError("Update.Avatar", result.Message!);
             }
 
-            var vm = await _accountService.GetProfileAsync(UserId!);
-            return View(nameof(Profile), vm);
+            var dto = await _userService.GetProfileAsync(UserId!);
+            return View(nameof(Profile), dto);
         }
 
         [HttpPost]
         [Authorize]
-        public async Task<IActionResult> ChangePassword([Bind(Prefix = "Password")] ChangePasswordVM password)
+        public async Task<IActionResult> ChangePassword([Bind(Prefix = "Password")] ChangePasswordDto password)
         {
             if (ModelState.IsValid)
             {
-                var errors = await _accountService.ChangePasswordAsync(UserId!, password);
+                var errors = await _userService.ChangePasswordAsync(UserId!, password);
                 if (errors.Count == 0)
                 {
                     TempData["Success"] = "Şifrə dəyişdirildi";
@@ -131,8 +131,8 @@ namespace AnimeStream.Mvc.Controllers
                     ModelState.AddModelError("Password.CurrentPassword", error);
             }
 
-            var vm = await _accountService.GetProfileAsync(UserId!);
-            return View(nameof(Profile), vm);
+            var dto = await _userService.GetProfileAsync(UserId!);
+            return View(nameof(Profile), dto);
         }
 
         public IActionResult AccessDenied()

@@ -1,6 +1,6 @@
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.CommonVMs;
+using AnimeStream.Buisnes.DTOs.CommonDtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AnimeStream.Mvc.Areas.Admin.Controllers
@@ -22,10 +22,10 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(NameFormVM vm)
+        public async Task<IActionResult> Create(NameFormDto dto)
         {
             if (ModelState.IsValid)
-                ShowMessage(await _genreService.CreateAsync(vm));
+                ShowMessage(await _genreService.CreateAsync(dto));
             else
                 ShowMessage(Result.Fail("Ad 2-50 simvol olmalıdır"));
 
@@ -33,10 +33,10 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Update(NameFormVM vm)
+        public async Task<IActionResult> Update(NameFormDto dto)
         {
             if (ModelState.IsValid)
-                ShowMessage(await _genreService.UpdateAsync(vm));
+                ShowMessage(await _genreService.UpdateAsync(dto));
             else
                 ShowMessage(Result.Fail("Ad 2-50 simvol olmalıdır"));
 

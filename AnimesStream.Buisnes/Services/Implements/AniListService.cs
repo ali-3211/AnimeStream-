@@ -1,5 +1,5 @@
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.AnimeVMs;
+using AnimeStream.Buisnes.DTOs.AnimeDtos;
 using AnimeStream.Core.Enums;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
@@ -38,7 +38,7 @@ namespace AnimeStream.Buisnes.Services.Implements
             _logger = logger;
         }
 
-        public async Task<List<AniListVM>?> SearchAsync(string search)
+        public async Task<List<AniListDto>?> SearchAsync(string search)
         {
             try
             {
@@ -51,17 +51,17 @@ namespace AnimeStream.Buisnes.Services.Implements
                 return document.RootElement
                     .GetProperty("data").GetProperty("Page").GetProperty("media")
                     .EnumerateArray()
-                    .Select(ToVM)
+                    .Select(ToDto)
                     .ToList();
             }
-            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException)
+            catch (Exception ex)
             {
                 _logger.LogWarning(ex, "AniList cavab vermedi");
                 return null;
             }
         }
 
-        private static AniListVM ToVM(JsonElement item)
+        private static AniListDto ToDto(JsonElement item)
         {
             var title = item.GetProperty("title");
             var cover = item.GetProperty("coverImage");
@@ -69,7 +69,7 @@ namespace AnimeStream.Buisnes.Services.Implements
             var studio = item.GetProperty("studios").GetProperty("nodes").EnumerateArray().FirstOrDefault();
             var isYouTube = trailer.ValueKind == JsonValueKind.Object && GetText(trailer, "site") == "youtube";
 
-            return new AniListVM
+            return new AniListDto
             {
                 Title = GetText(title, "english") ?? GetText(title, "romaji") ?? "",
                 ReleaseYear = GetNumber(item.GetProperty("startDate"), "year"),

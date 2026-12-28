@@ -1,76 +1,72 @@
+using AnimeStream.Buisnes.DTOs.CommonDtos;
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.CommonVMs;
 using AnimeStream.Core.Entities;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnimeStream.Buisnes.Services.Implements
 {
     public class StudioService : IStudioService
     {
-        private readonly AppDbContext _context;
+        private readonly IStudioRepositories _studioRepository;
+        private readonly IAnimeRepositories _animeRepository;
+        private readonly IMapper _mapper;
 
-        public StudioService(AppDbContext context)
+        public StudioService(IStudioRepositories studioRepository, IAnimeRepositories animeRepository, IMapper mapper)
         {
-            _context = context;
+            _studioRepository = studioRepository;
+            _animeRepository = animeRepository;
+            _mapper = mapper;
         }
 
-        public async Task<List<NameListVM>> GetAllAsync()
+        public async Task<List<NameListDto>> GetAllAsync()
         {
-            return await _context.Studios
-                .OrderBy(x => x.Name)
-                .Select(x => new NameListVM
-                {
-                    Id = x.Id,
-                    Name = x.Name,
-                    AnimeCount = x.Animes.Count
-                })
-                .ToListAsync();
+            var studios = _studioRepository.GetAll().OrderBy(x => x.Name);
+            return await _mapper.ProjectTo<NameListDto>(studios).ToListAsync();
         }
 
-        public async Task<Result> CreateAsync(NameFormVM vm)
+        public async Task<Result> CreateAsync(NameFormDto dto)
         {
-            var name = vm.Name.Trim();
+            var studio = _mapper.Map<Studio>(dto);
 
-            if (await _context.Studios.AnyAsync(x => x.Name == name))
+            if (await _studioRepository.AnyAsync(x => x.Name == studio.Name))
                 return Result.Fail("Bu studiya artıq var");
 
-            await _context.Studios.AddAsync(new Studio { Name = name });
-            await _context.SaveChangesAsync();
+            await _studioRepository.AddAsync(studio);
+            await _studioRepository.SaveAsync();
 
             return Result.Ok("Studiya əlavə olundu");
         }
 
-        public async Task<Result> UpdateAsync(NameFormVM vm)
+        public async Task<Result> UpdateAsync(NameFormDto dto)
         {
-            var name = vm.Name.Trim();
-            var studio = await _context.Studios.FirstOrDefaultAsync(x => x.Id == vm.Id);
-
+            var studio = await _studioRepository.GetAsync(x => x.Id == dto.Id);
             if (studio == null)
                 return Result.Fail("Studiya tapılmadı");
 
-            if (await _context.Studios.AnyAsync(x => x.Name == name && x.Id != vm.Id))
+            _mapper.Map(dto, studio);
+
+            if (await _studioRepository.AnyAsync(x => x.Name == studio.Name && x.Id != studio.Id))
                 return Result.Fail("Bu studiya artıq var");
 
-            studio.Name = name;
-            await _context.SaveChangesAsync();
+            await _studioRepository.SaveAsync();
 
             return Result.Ok("Studiya yeniləndi");
         }
 
         public async Task<Result> DeleteAsync(int id)
         {
-            var studio = await _context.Studios.FirstOrDefaultAsync(x => x.Id == id);
-
+            var studio = await _studioRepository.GetAsync(x => x.Id == id);
             if (studio == null)
                 return Result.Fail("Studiya tapılmadı");
 
-            if (await _context.Animes.AnyAsync(x => x.StudioId == id))
+            if (await _animeRepository.AnyAsync(x => x.StudioId == id))
                 return Result.Fail("Bu studiyanın animesi var, əvvəl onları başqa studiyaya keçir");
 
-            studio.IsDeleted = true;
-            await _context.SaveChangesAsync();
+            _studioRepository.Delete(studio);
+            await _studioRepository.SaveAsync();
 
             return Result.Ok("Studiya silindi");
         }

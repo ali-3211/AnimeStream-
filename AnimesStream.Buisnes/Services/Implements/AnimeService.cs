@@ -1,13 +1,11 @@
+using AnimeStream.Buisnes.DTOs.AnimeDtos;
+using AnimeStream.Buisnes.DTOs.CommonDtos;
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.AnimeVMs;
-using AnimeStream.Buisnes.ViewModels.CommonVMs;
-using AnimeStream.Buisnes.ViewModels.EpisodeVMs;
-using AnimeStream.Buisnes.ViewModels.HomeVMs;
 using AnimeStream.Core.Entities;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace AnimeStream.Buisnes.Services.Implements
 {
@@ -17,137 +15,41 @@ namespace AnimeStream.Buisnes.Services.Implements
         private const int CatalogPageSize = 18;
         private const int ListPageSize = 10;
 
-        private readonly AppDbContext _context;
-        private readonly IFileService _fileService;
-        private readonly IUserService _userService;
+        private readonly IAnimeRepositories _animeRepository;
+        private readonly IGenreRepositories _genreRepository;
+        private readonly IStudioRepositories _studioRepository;
+        private readonly IFavoriteRepositories _favoriteRepository;
+        private readonly IWatchHistoryRepositories _watchHistoryRepository;
         private readonly IGenreService _genreService;
         private readonly IEpisodeService _episodeService;
+        private readonly IFileService _fileService;
+        private readonly IMapper _mapper;
 
-        private static readonly Expression<Func<Anime, AnimeCardVM>> ToCard = x => new AnimeCardVM
+        public AnimeService(
+            IAnimeRepositories animeRepository,
+            IGenreRepositories genreRepository,
+            IStudioRepositories studioRepository,
+            IFavoriteRepositories favoriteRepository,
+            IWatchHistoryRepositories watchHistoryRepository,
+            IGenreService genreService,
+            IEpisodeService episodeService,
+            IFileService fileService,
+            IMapper mapper)
         {
-            Id = x.Id,
-            Title = x.Title,
-            Description = x.Description,
-            PosterUrl = x.PosterUrl,
-            BannerUrl = x.BannerUrl,
-            TrailerId = x.TrailerId,
-            Color = x.Color,
-            ReleaseYear = x.ReleaseYear,
-            Rating = x.Rating,
-            ViewCount = x.ViewCount,
-            Status = x.Status,
-            EpisodeCount = x.Seasons.SelectMany(s => s.Episodes).Count(),
-            FirstEpisodeId = x.Seasons
-                .SelectMany(s => s.Episodes)
-                .OrderBy(e => e.Season.SeasonNumber)
-                .ThenBy(e => e.EpisodeNumber)
-                .Select(e => (int?)e.Id)
-                .FirstOrDefault(),
-            Genres = x.AnimeGenres.Select(g => g.Genre.Name).ToList()
-        };
-
-        private static readonly Expression<Func<Anime, AnimeListVM>> ToList = x => new AnimeListVM
-        {
-            Id = x.Id,
-            Title = x.Title,
-            PosterUrl = x.PosterUrl,
-            StudioName = x.Studio.Name,
-            Status = x.Status,
-            ReleaseYear = x.ReleaseYear,
-            EpisodeCount = x.Seasons.SelectMany(s => s.Episodes).Count(),
-            ViewCount = x.ViewCount,
-            IsFeatured = x.IsFeatured
-        };
-
-        public AnimeService(AppDbContext context, IFileService fileService, IUserService userService, IGenreService genreService, IEpisodeService episodeService)
-        {
-            _context = context;
-            _fileService = fileService;
-            _userService = userService;
+            _animeRepository = animeRepository;
+            _genreRepository = genreRepository;
+            _studioRepository = studioRepository;
+            _favoriteRepository = favoriteRepository;
+            _watchHistoryRepository = watchHistoryRepository;
             _genreService = genreService;
             _episodeService = episodeService;
+            _fileService = fileService;
+            _mapper = mapper;
         }
 
-        public async Task<HomeVM> GetHomeAsync(string? userId)
+        public async Task<AnimeCatalogDto> GetCatalogAsync(AnimeFilterDto filter)
         {
-            var vm = new HomeVM
-            {
-                Featured = await _context.Animes
-                    .Where(x => x.IsFeatured && x.BannerUrl != null)
-                    .OrderByDescending(x => x.CreatedAt)
-                    .Take(7)
-                    .Select(ToCard)
-                    .ToListAsync(),
-
-                Popular = await _context.Animes
-                    .OrderByDescending(x => x.ViewCount)
-                    .ThenByDescending(x => x.Rating)
-                    .Take(10)
-                    .Select(ToCard)
-                    .ToListAsync(),
-
-                NewAnimes = await _context.Animes
-                    .OrderByDescending(x => x.CreatedAt)
-                    .ThenByDescending(x => x.Id)
-                    .Take(12)
-                    .Select(ToCard)
-                    .ToListAsync(),
-
-                NewEpisodes = await _context.Episodes
-                    .Where(x => !_context.Episodes.Any(e => e.Season.AnimeId == x.Season.AnimeId && e.Id > x.Id))
-                    .OrderByDescending(x => x.CreatedAt)
-                    .ThenByDescending(x => x.Id)
-                    .Take(8)
-                    .Select(x => new EpisodeVM
-                    {
-                        Id = x.Id,
-                        EpisodeNumber = x.EpisodeNumber,
-                        SeasonNumber = x.Season.SeasonNumber,
-                        Title = x.Title,
-                        ThumbnailUrl = x.ThumbnailUrl ?? x.Season.Anime.BannerUrl ?? x.Season.Anime.PosterUrl,
-                        DurationSeconds = x.DurationSeconds,
-                        IsPremium = x.IsPremium,
-                        CanPreview = !x.IsPremium && !x.VideoUrl.StartsWith("demo-"),
-                        CreatedAt = x.CreatedAt,
-                        AnimeId = x.Season.AnimeId,
-                        AnimeTitle = x.Season.Anime.Title,
-                        Color = x.Season.Anime.Color
-                    })
-                    .ToListAsync(),
-
-                GenreRows = await GetGenreRowsAsync(),
-                IsPremium = await _userService.IsPremiumAsync(userId)
-            };
-
-            if (userId != null)
-            {
-                vm.Continue = await _context.WatchHistories
-                    .Where(x => x.AppUserId == userId && !x.IsFinished && x.Position > 0)
-                    .OrderByDescending(x => x.UpdatedAt)
-                    .Take(4)
-                    .Select(x => new EpisodeVM
-                    {
-                        Id = x.EpisodeId,
-                        EpisodeNumber = x.Episode.EpisodeNumber,
-                        SeasonNumber = x.Episode.Season.SeasonNumber,
-                        Title = x.Episode.Title,
-                        ThumbnailUrl = x.Episode.ThumbnailUrl ?? x.Episode.Season.Anime.BannerUrl ?? x.Episode.Season.Anime.PosterUrl,
-                        DurationSeconds = x.Episode.DurationSeconds,
-                        IsPremium = x.Episode.IsPremium,
-                        Position = x.Position,
-                        AnimeId = x.Episode.Season.AnimeId,
-                        AnimeTitle = x.Episode.Season.Anime.Title,
-                        Color = x.Episode.Season.Anime.Color
-                    })
-                    .ToListAsync();
-            }
-
-            return vm;
-        }
-
-        public async Task<AnimeCatalogVM> GetCatalogAsync(AnimeFilterVM filter)
-        {
-            var query = _context.Animes.AsQueryable();
+            var query = _animeRepository.GetAll();
 
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
@@ -181,17 +83,17 @@ namespace AnimeStream.Buisnes.Services.Implements
                     break;
             }
 
-            return new AnimeCatalogVM
+            query = query
+                .Skip((filter.Page - 1) * CatalogPageSize)
+                .Take(CatalogPageSize);
+
+            return new AnimeCatalogDto
             {
                 Filter = filter,
                 Genres = await _genreService.GetAllAsync(),
-                Animes = new PaginatedVM<AnimeCardVM>
+                Animes = new PaginatedDto<AnimeCardDto>
                 {
-                    Items = await query
-                        .Skip((filter.Page - 1) * CatalogPageSize)
-                        .Take(CatalogPageSize)
-                        .Select(ToCard)
-                        .ToListAsync(),
+                    Items = await _mapper.ProjectTo<AnimeCardDto>(query).ToListAsync(),
                     Page = filter.Page,
                     TotalPages = totalPages,
                     TotalCount = count
@@ -199,76 +101,83 @@ namespace AnimeStream.Buisnes.Services.Implements
             };
         }
 
-        public async Task<AnimeDetailsVM?> GetDetailsAsync(int id, string? userId)
+        public async Task<AnimeDetailsDto?> GetDetailsAsync(int id, string? userId)
         {
-            var anime = await _context.Animes.Where(x => x.Id == id).Select(ToCard).FirstOrDefaultAsync();
+            var anime = await _animeRepository.GetAsync(x => x.Id == id, "Studio", "AnimeGenres.Genre", "Seasons.Episodes");
             if (anime == null)
                 return null;
 
-            var vm = new AnimeDetailsVM
+            var dto = new AnimeDetailsDto
             {
-                Anime = anime,
-                StudioName = await _context.Animes.Where(x => x.Id == id).Select(x => x.Studio.Name).FirstAsync(),
-                FavoriteCount = await _context.Favorites.CountAsync(x => x.AnimeId == id),
-                IsFavorite = userId != null && await _context.Favorites.AnyAsync(x => x.AnimeId == id && x.AppUserId == userId),
+                Anime = _mapper.Map<AnimeCardDto>(anime),
+                StudioName = anime.Studio.Name,
+                FavoriteCount = await _favoriteRepository.CountAsync(x => x.AnimeId == id),
                 Seasons = await _episodeService.GetListAsync(id, userId)
             };
 
             if (userId != null)
             {
-                vm.ContinueEpisodeId = await _context.WatchHistories
-                    .Where(x => x.AppUserId == userId && x.Episode.Season.AnimeId == id && !x.IsFinished)
+                dto.IsFavorite = await _favoriteRepository.AnyAsync(x => x.AnimeId == id && x.AppUserId == userId);
+
+                var history = await _watchHistoryRepository
+                    .GetAll(x => x.AppUserId == userId && x.Episode.Season.AnimeId == id && !x.IsFinished)
                     .OrderByDescending(x => x.UpdatedAt)
-                    .Select(x => (int?)x.EpisodeId)
                     .FirstOrDefaultAsync();
+
+                dto.ContinueEpisodeId = history?.EpisodeId;
             }
 
-            var genreIds = await _context.AnimeGenres.Where(x => x.AnimeId == id).Select(x => x.GenreId).ToListAsync();
-
-            vm.Similar = await _context.Animes
-                .Where(x => x.Id != id && x.AnimeGenres.Any(g => genreIds.Contains(g.GenreId)))
+            var genreIds = anime.AnimeGenres.Select(x => x.GenreId).ToList();
+            var similar = _animeRepository.GetAll(x => x.Id != id && x.AnimeGenres.Any(g => genreIds.Contains(g.GenreId)))
                 .OrderByDescending(x => x.AnimeGenres.Count(g => genreIds.Contains(g.GenreId)))
                 .ThenByDescending(x => x.Rating)
-                .Take(6)
-                .Select(ToCard)
-                .ToListAsync();
+                .Take(6);
 
-            return vm;
+            dto.Similar = await _mapper.ProjectTo<AnimeCardDto>(similar).ToListAsync();
+
+            return dto;
         }
 
-        public async Task<List<AnimeSearchVM>> SearchAsync(string? search)
+        public async Task<List<AnimeSearchDto>> SearchAsync(string? search)
         {
             if (string.IsNullOrWhiteSpace(search))
-                return new List<AnimeSearchVM>();
+                return new List<AnimeSearchDto>();
 
             search = search.Trim();
 
-            return await _context.Animes
-                .Where(x => x.Title.Contains(search))
+            var animes = await _animeRepository.GetAll(x => x.Title.Contains(search))
                 .OrderByDescending(x => x.ViewCount)
                 .Take(5)
-                .Select(x => new AnimeSearchVM
-                {
-                    Id = x.Id,
-                    Title = x.Title,
-                    PosterUrl = x.PosterUrl,
-                    ReleaseYear = x.ReleaseYear
-                })
+                .ToListAsync();
+
+            return _mapper.Map<List<AnimeSearchDto>>(animes);
+        }
+
+        public async Task<AnimeCardDto?> GetRandomAsync(int? exceptId)
+        {
+            var ids = await _animeRepository.GetAll(x => x.Id != exceptId && x.Seasons.Any(s => s.Episodes.Any()))
+                .Select(x => x.Id)
+                .ToListAsync();
+
+            if (ids.Count == 0)
+                return null;
+
+            var id = ids[new Random().Next(ids.Count)];
+            return await _mapper.ProjectTo<AnimeCardDto>(_animeRepository.GetAll(x => x.Id == id)).FirstOrDefaultAsync();
+        }
+
+        public async Task<List<string>> GetWallAsync()
+        {
+            return await _animeRepository.GetAll()
+                .OrderByDescending(x => x.ViewCount)
+                .Take(24)
+                .Select(x => x.PosterUrl)
                 .ToListAsync();
         }
 
-        public async Task<AnimeCardVM?> GetRandomAsync(int? exceptId)
+        public async Task<PaginatedDto<AnimeListDto>> GetListAsync(string? search, int page)
         {
-            return await _context.Animes
-                .Where(x => x.Id != exceptId && x.Seasons.Any(s => s.Episodes.Any()))
-                .OrderBy(x => Guid.NewGuid())
-                .Select(ToCard)
-                .FirstOrDefaultAsync();
-        }
-
-        public async Task<PaginatedVM<AnimeListVM>> GetListAsync(string? search, int page)
-        {
-            var query = _context.Animes.AsQueryable();
+            var query = _animeRepository.GetAll();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -280,113 +189,93 @@ namespace AnimeStream.Buisnes.Services.Implements
             var totalPages = Math.Max(1, (int)Math.Ceiling(count / (double)ListPageSize));
             page = Math.Clamp(page, 1, totalPages);
 
-            return new PaginatedVM<AnimeListVM>
+            query = query
+                .OrderByDescending(x => x.CreatedAt)
+                .ThenByDescending(x => x.Id)
+                .Skip((page - 1) * ListPageSize)
+                .Take(ListPageSize);
+
+            return new PaginatedDto<AnimeListDto>
             {
-                Items = await query
-                    .OrderByDescending(x => x.CreatedAt)
-                    .ThenByDescending(x => x.Id)
-                    .Skip((page - 1) * ListPageSize)
-                    .Take(ListPageSize)
-                    .Select(ToList)
-                    .ToListAsync(),
+                Items = await _mapper.ProjectTo<AnimeListDto>(query).ToListAsync(),
                 Page = page,
                 TotalPages = totalPages,
                 TotalCount = count
             };
         }
 
-        public async Task<AnimeFormVM?> GetForUpdateAsync(int id)
+        public async Task<AnimeFormDto?> GetForUpdateAsync(int id)
         {
-            return await _context.Animes
-                .Where(x => x.Id == id)
-                .Select(x => new AnimeFormVM
-                {
-                    Id = x.Id,
-                    Title = x.Title,
-                    Description = x.Description,
-                    ReleaseYear = x.ReleaseYear,
-                    Rating = x.Rating,
-                    Status = x.Status,
-                    IsFeatured = x.IsFeatured,
-                    StudioId = x.StudioId,
-                    PosterUrl = x.PosterUrl,
-                    BannerUrl = x.BannerUrl,
-                    TrailerId = x.TrailerId,
-                    Color = x.Color,
-                    GenreIds = x.AnimeGenres.Select(g => g.GenreId).ToList()
-                })
-                .FirstOrDefaultAsync();
+            var anime = await _animeRepository.GetAsync(x => x.Id == id, "AnimeGenres");
+            return _mapper.Map<AnimeFormDto?>(anime);
         }
 
-        public async Task<Result> CreateAsync(AnimeFormVM vm)
+        public async Task<Result> CreateAsync(AnimeFormDto dto)
         {
-            if (vm.Poster == null && !IsAniListImage(vm.PosterUrl))
+            if (dto.Poster == null && !IsAniListImage(dto.PosterUrl))
                 return Result.Fail("Poster şəkli seç");
 
-            var error = await CheckFormAsync(vm);
+            var error = await CheckFormAsync(dto);
             if (error != null)
                 return Result.Fail(error);
 
-            var anime = new Anime
-            {
-                PosterUrl = vm.Poster == null ? vm.PosterUrl! : await _fileService.SaveImageAsync(vm.Poster, "posters")
-            };
+            var anime = _mapper.Map<Anime>(dto);
 
-            if (vm.Banner != null)
-                anime.BannerUrl = await _fileService.SaveImageAsync(vm.Banner, "banners");
-            else if (IsAniListImage(vm.BannerUrl))
-                anime.BannerUrl = vm.BannerUrl;
+            if (dto.Poster != null)
+                anime.PosterUrl = await _fileService.SaveImageAsync(dto.Poster, "posters");
+            else
+                anime.PosterUrl = dto.PosterUrl!;
 
-            FillAnime(anime, vm);
+            if (dto.Banner != null)
+                anime.BannerUrl = await _fileService.SaveImageAsync(dto.Banner, "banners");
+            else if (IsAniListImage(dto.BannerUrl))
+                anime.BannerUrl = dto.BannerUrl;
 
-            await _context.Animes.AddAsync(anime);
-            await _context.SaveChangesAsync();
+            ChangeGenres(anime, dto.GenreIds);
 
-            vm.Id = anime.Id;
+            await _animeRepository.AddAsync(anime);
+            await _animeRepository.SaveAsync();
+            dto.Id = anime.Id;
+
             return Result.Ok($"\"{anime.Title}\" əlavə olundu");
         }
 
-        public async Task<Result> UpdateAsync(AnimeFormVM vm)
+        public async Task<Result> UpdateAsync(AnimeFormDto dto)
         {
-            var anime = await _context.Animes.Include(x => x.AnimeGenres).FirstOrDefaultAsync(x => x.Id == vm.Id);
+            var anime = await _animeRepository.GetAsync(x => x.Id == dto.Id, "AnimeGenres");
             if (anime == null)
                 return Result.Fail("Anime tapılmadı");
 
-            var error = await CheckFormAsync(vm);
+            var error = await CheckFormAsync(dto);
             if (error != null)
                 return Result.Fail(error);
 
-            if (vm.Poster != null)
+            if (dto.Poster != null)
             {
                 var oldPoster = anime.PosterUrl;
-                anime.PosterUrl = await _fileService.SaveImageAsync(vm.Poster, "posters");
+                anime.PosterUrl = await _fileService.SaveImageAsync(dto.Poster, "posters");
                 _fileService.DeleteImage(oldPoster);
             }
 
-            if (vm.Banner != null)
+            if (dto.Banner != null)
             {
                 var oldBanner = anime.BannerUrl;
-                anime.BannerUrl = await _fileService.SaveImageAsync(vm.Banner, "banners");
+                anime.BannerUrl = await _fileService.SaveImageAsync(dto.Banner, "banners");
                 _fileService.DeleteImage(oldBanner);
             }
 
-            FillAnime(anime, vm);
-            await _context.SaveChangesAsync();
+            _mapper.Map(dto, anime);
+            ChangeGenres(anime, dto.GenreIds);
+            await _animeRepository.SaveAsync();
 
             return Result.Ok($"\"{anime.Title}\" yeniləndi");
         }
 
         public async Task<Result> DeleteAsync(int id)
         {
-            var anime = await _context.Animes
-                .Include(x => x.Seasons)
-                .ThenInclude(x => x.Episodes)
-                .FirstOrDefaultAsync(x => x.Id == id);
-
+            var anime = await _animeRepository.GetAsync(x => x.Id == id, "Seasons.Episodes");
             if (anime == null)
                 return Result.Fail("Anime tapılmadı");
-
-            anime.IsDeleted = true;
 
             foreach (var season in anime.Seasons)
             {
@@ -396,41 +285,10 @@ namespace AnimeStream.Buisnes.Services.Implements
                     episode.IsDeleted = true;
             }
 
-            await _context.SaveChangesAsync();
+            _animeRepository.Delete(anime);
+            await _animeRepository.SaveAsync();
+
             return Result.Ok($"\"{anime.Title}\" silindi");
-        }
-
-        public async Task<List<string>> GetWallAsync()
-        {
-            return await _context.Animes
-                .OrderByDescending(x => x.ViewCount)
-                .Take(24)
-                .Select(x => x.PosterUrl)
-                .ToListAsync();
-        }
-
-        private async Task<List<GenreRowVM>> GetGenreRowsAsync()
-        {
-            var rows = await _context.Genres
-                .Where(x => x.AnimeGenres.Count >= 4)
-                .OrderByDescending(x => x.AnimeGenres.Count)
-                .ThenBy(x => x.Name)
-                .Take(4)
-                .Select(x => new GenreRowVM { Id = x.Id, Name = x.Name })
-                .ToListAsync();
-
-            foreach (var row in rows)
-            {
-                row.Animes = await _context.Animes
-                    .Where(x => x.AnimeGenres.Any(g => g.GenreId == row.Id))
-                    .OrderByDescending(x => x.Rating)
-                    .ThenBy(x => x.Id)
-                    .Take(12)
-                    .Select(ToCard)
-                    .ToListAsync();
-            }
-
-            return rows;
         }
 
         private static bool IsAniListImage(string? url)
@@ -438,25 +296,25 @@ namespace AnimeStream.Buisnes.Services.Implements
             return url != null && url.StartsWith(AniListUrl) && url.Length <= 300;
         }
 
-        private async Task<string?> CheckFormAsync(AnimeFormVM vm)
+        private async Task<string?> CheckFormAsync(AnimeFormDto dto)
         {
-            if (!await _context.Studios.AnyAsync(x => x.Id == vm.StudioId))
+            if (!await _studioRepository.AnyAsync(x => x.Id == dto.StudioId))
                 return "Belə studiya yoxdur";
 
-            var genreIds = vm.GenreIds.Distinct().ToList();
-            if (await _context.Genres.CountAsync(x => genreIds.Contains(x.Id)) != genreIds.Count)
+            dto.GenreIds = dto.GenreIds.Distinct().ToList();
+            if (await _genreRepository.CountAsync(x => dto.GenreIds.Contains(x.Id)) != dto.GenreIds.Count)
                 return "Belə janr yoxdur";
 
-            if (vm.Poster != null)
+            if (dto.Poster != null)
             {
-                var error = await _fileService.CheckImageAsync(vm.Poster);
+                var error = await _fileService.CheckImageAsync(dto.Poster);
                 if (error != null)
                     return "Poster: " + error;
             }
 
-            if (vm.Banner != null)
+            if (dto.Banner != null)
             {
-                var error = await _fileService.CheckImageAsync(vm.Banner);
+                var error = await _fileService.CheckImageAsync(dto.Banner);
                 if (error != null)
                     return "Banner: " + error;
             }
@@ -464,25 +322,17 @@ namespace AnimeStream.Buisnes.Services.Implements
             return null;
         }
 
-        private static void FillAnime(Anime anime, AnimeFormVM vm)
+        private static void ChangeGenres(Anime anime, List<int> genreIds)
         {
-            anime.Title = vm.Title.Trim();
-            anime.Description = vm.Description.Trim();
-            anime.ReleaseYear = vm.ReleaseYear;
-            anime.Rating = Math.Round(vm.Rating, 1);
-            anime.Status = vm.Status;
-            anime.IsFeatured = vm.IsFeatured;
-            anime.Color = vm.Color;
-            anime.TrailerId = vm.TrailerId;
-            anime.StudioId = vm.StudioId;
-
-            var genreIds = vm.GenreIds.Distinct().ToList();
-
-            foreach (var item in anime.AnimeGenres.Where(x => !genreIds.Contains(x.GenreId)).ToList())
+            var deletedGenres = anime.AnimeGenres.Where(x => !genreIds.Contains(x.GenreId)).ToList();
+            foreach (var item in deletedGenres)
                 anime.AnimeGenres.Remove(item);
 
-            foreach (var genreId in genreIds.Where(id => anime.AnimeGenres.All(x => x.GenreId != id)))
-                anime.AnimeGenres.Add(new AnimeGenre { GenreId = genreId });
+            foreach (var genreId in genreIds)
+            {
+                if (!anime.AnimeGenres.Any(x => x.GenreId == genreId))
+                    anime.AnimeGenres.Add(new AnimeGenre { GenreId = genreId });
+            }
         }
     }
 }

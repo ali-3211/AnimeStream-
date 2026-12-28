@@ -1,4 +1,4 @@
-@model LoginVM
+@model LoginDto
 @{
     ViewBag.Title = "Daxil ol";
     ViewBag.BodyClass = "page-auth";
@@ -31,7 +31,7 @@
             </div>
             <div class="field">
                 <label asp-for="Password">Şifrə</label>
-                <input asp-for="Password" autocomplete="current-password" />
+                <input asp-for="Password" type="password" autocomplete="current-password" />
                 <span asp-validation-for="Password"></span>
             </div>
             <label class="check"><input asp-for="RememberMe" /> Məni yadda saxla</label>

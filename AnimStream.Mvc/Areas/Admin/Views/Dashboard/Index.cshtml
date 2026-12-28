@@ -1,4 +1,4 @@
-@model DashboardVM
+@model DashboardDto
 @{
     ViewBag.Title = "Ümumi baxış";
     var maxView = Math.Max(1, Model.TopAnimes.Count == 0 ? 1 : Model.TopAnimes.Max(x => x.ViewCount));

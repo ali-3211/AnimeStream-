@@ -1,66 +1,56 @@
+using AnimeStream.Buisnes.DTOs.AnimeDtos;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.AnimeVMs;
 using AnimeStream.Core.Entities;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnimeStream.Buisnes.Services.Implements
 {
     public class FavoriteService : IFavoriteService
     {
-        private readonly AppDbContext _context;
+        private readonly IFavoriteRepositories _favoriteRepository;
+        private readonly IAnimeRepositories _animeRepository;
+        private readonly IMapper _mapper;
 
-        public FavoriteService(AppDbContext context)
+        public FavoriteService(IFavoriteRepositories favoriteRepository, IAnimeRepositories animeRepository, IMapper mapper)
         {
-            _context = context;
+            _favoriteRepository = favoriteRepository;
+            _animeRepository = animeRepository;
+            _mapper = mapper;
         }
 
-        public async Task<List<AnimeCardVM>> GetAllAsync(string userId)
+        public async Task<List<AnimeCardDto>> GetAllAsync(string userId)
         {
-            return await _context.Favorites
-                .Where(x => x.AppUserId == userId)
+            var animes = _favoriteRepository.GetAll(x => x.AppUserId == userId)
                 .OrderByDescending(x => x.CreatedAt)
-                .Select(x => new AnimeCardVM
-                {
-                    Id = x.AnimeId,
-                    Title = x.Anime.Title,
-                    Description = x.Anime.Description,
-                    PosterUrl = x.Anime.PosterUrl,
-                    BannerUrl = x.Anime.BannerUrl,
-                    Color = x.Anime.Color,
-                    ReleaseYear = x.Anime.ReleaseYear,
-                    Rating = x.Anime.Rating,
-                    ViewCount = x.Anime.ViewCount,
-                    Status = x.Anime.Status,
-                    EpisodeCount = x.Anime.Seasons.SelectMany(s => s.Episodes).Count(),
-                    Genres = x.Anime.AnimeGenres.Select(g => g.Genre.Name).ToList()
-                })
-                .ToListAsync();
+                .Select(x => x.Anime);
+
+            return await _mapper.ProjectTo<AnimeCardDto>(animes).ToListAsync();
         }
 
         public async Task<bool?> ToggleAsync(int animeId, string userId)
         {
-            if (!await _context.Animes.AnyAsync(x => x.Id == animeId))
+            if (!await _animeRepository.AnyAsync(x => x.Id == animeId))
                 return null;
 
-            var deleted = await _context.Favorites
-                .Where(x => x.AnimeId == animeId && x.AppUserId == userId)
-                .ExecuteDeleteAsync();
+            var favorite = await _favoriteRepository.GetAsync(x => x.AnimeId == animeId && x.AppUserId == userId);
 
-            if (deleted > 0)
-                return false;
+            if (favorite == null)
+                await _favoriteRepository.AddAsync(new Favorite { AnimeId = animeId, AppUserId = userId });
+            else
+                _favoriteRepository.Delete(favorite);
 
             try
             {
-                await _context.Favorites.AddAsync(new Favorite { AnimeId = animeId, AppUserId = userId });
-                await _context.SaveChangesAsync();
+                await _favoriteRepository.SaveAsync();
             }
             catch (DbUpdateException)
             {
-                return true;
+                return favorite == null;
             }
 
-            return true;
+            return favorite == null;
         }
     }
 }

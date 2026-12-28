@@ -1,5 +1,5 @@
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.CommentVMs;
+using AnimeStream.Buisnes.DTOs.CommentDtos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,12 +16,12 @@ namespace AnimeStream.Mvc.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(CommentCreateVM vm)
+        public async Task<IActionResult> Create(CommentCreateDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(new { message = ModelState.Values.SelectMany(x => x.Errors).First().ErrorMessage });
 
-            var comment = await _commentService.CreateAsync(vm, UserId!);
+            var comment = await _commentService.CreateAsync(dto, UserId!);
             if (comment == null)
                 return BadRequest(new { message = "Bu şərhə cavab yazmaq olmur, səhifəni yenilə" });
 

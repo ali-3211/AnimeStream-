@@ -1,5 +1,5 @@
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.AnimeVMs;
+using AnimeStream.Buisnes.DTOs.AnimeDtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AnimeStream.Mvc.Controllers
@@ -15,18 +15,18 @@ namespace AnimeStream.Mvc.Controllers
             _episodeService = episodeService;
         }
 
-        public async Task<IActionResult> Index(AnimeFilterVM filter)
+        public async Task<IActionResult> Index(AnimeFilterDto filter)
         {
             return View(await _animeService.GetCatalogAsync(filter));
         }
 
         public async Task<IActionResult> Details(int id)
         {
-            var vm = await _animeService.GetDetailsAsync(id, UserId);
-            if (vm == null)
+            var dto = await _animeService.GetDetailsAsync(id, UserId);
+            if (dto == null)
                 return NotFound();
 
-            return View(vm);
+            return View(dto);
         }
 
         public async Task<IActionResult> Calendar()

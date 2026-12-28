@@ -15,12 +15,12 @@ namespace AnimeStream.Mvc.Controllers
 
         public async Task<IActionResult> Index(int id, bool demo = false)
         {
-            var vm = await _watchService.GetAsync(id, UserId, IsAdmin);
-            if (vm == null)
+            var dto = await _watchService.GetAsync(id, UserId, IsAdmin);
+            if (dto == null)
                 return NotFound();
 
-            vm.IsDemo = demo;
-            return View(vm);
+            dto.IsDemo = demo;
+            return View(dto);
         }
 
         public async Task<IActionResult> Stream(int id)

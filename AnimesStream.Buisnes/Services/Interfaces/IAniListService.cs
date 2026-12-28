@@ -1,9 +1,9 @@
-using AnimeStream.Buisnes.ViewModels.AnimeVMs;
+using AnimeStream.Buisnes.DTOs.AnimeDtos;
 
 namespace AnimeStream.Buisnes.Services.Interfaces
 {
     public interface IAniListService
     {
-        Task<List<AniListVM>?> SearchAsync(string search);
+        Task<List<AniListDto>?> SearchAsync(string search);
     }
 }

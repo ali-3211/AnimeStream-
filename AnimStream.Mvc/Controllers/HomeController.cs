@@ -5,16 +5,16 @@ namespace AnimeStream.Mvc.Controllers
 {
     public class HomeController : BaseController
     {
-        private readonly IAnimeService _animeService;
+        private readonly IHomeService _homeService;
 
-        public HomeController(IAnimeService animeService)
+        public HomeController(IHomeService homeService)
         {
-            _animeService = animeService;
+            _homeService = homeService;
         }
 
         public async Task<IActionResult> Index()
         {
-            return View(await _animeService.GetHomeAsync(UserId));
+            return View(await _homeService.GetAsync(UserId));
         }
 
         [IgnoreAntiforgeryToken]

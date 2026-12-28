@@ -1,6 +1,7 @@
 using AnimeStream.Buisnes;
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Core.Entities;
+using AnimeStream.Dal;
 using AnimeStream.Dal.Context;
 using AnimeStream.Dal.Seed;
 using AnimeStream.Mvc.Middlewares;
@@ -59,6 +60,7 @@ namespace AnimeStream.Mvc
             });
 
             builder.Services.AddSession();
+            builder.Services.AddRepositories();
             builder.Services.AddServices();
 
             var app = builder.Build();
@@ -69,6 +71,8 @@ namespace AnimeStream.Mvc
                 await context.Database.MigrateAsync();
                 await DataSeeder.SeedAsync(context);
             }
+
+            await app.UseAdminSeedAsync();
 
             if (!app.Environment.IsDevelopment())
             {
@@ -91,8 +95,6 @@ namespace AnimeStream.Mvc
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
-
-            app.UseMiddleware<AdminSeedMiddleware>();
 
             app.UseRouting();
 

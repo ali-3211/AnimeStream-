@@ -1,4 +1,4 @@
-@model ProfileVM
+@model ProfileDto
 @{
     ViewBag.Title = "Profil";
 }
@@ -35,7 +35,7 @@
             <h2>Məlumatlarım</h2>
             <div class="field">
                 <label asp-for="Update.FullName">Ad və soyad</label>
-                <input asp-for="Update.FullName" autocomplete="name" />
+                <input asp-for="Update.FullName" maxlength="100" autocomplete="name" />
                 <span asp-validation-for="Update.FullName"></span>
             </div>
             <div class="field">
@@ -51,17 +51,17 @@
             <h2>Şifrəni dəyiş</h2>
             <div class="field">
                 <label asp-for="Password.CurrentPassword">Hazırkı şifrə</label>
-                <input asp-for="Password.CurrentPassword" autocomplete="current-password" />
+                <input asp-for="Password.CurrentPassword" type="password" autocomplete="current-password" />
                 <span asp-validation-for="Password.CurrentPassword"></span>
             </div>
             <div class="field">
                 <label asp-for="Password.NewPassword">Yeni şifrə</label>
-                <input asp-for="Password.NewPassword" autocomplete="new-password" />
+                <input asp-for="Password.NewPassword" type="password" maxlength="64" autocomplete="new-password" />
                 <span asp-validation-for="Password.NewPassword"></span>
             </div>
             <div class="field">
                 <label asp-for="Password.ConfirmPassword">Yeni şifrə təkrar</label>
-                <input asp-for="Password.ConfirmPassword" autocomplete="new-password" />
+                <input asp-for="Password.ConfirmPassword" type="password" maxlength="64" autocomplete="new-password" />
                 <span asp-validation-for="Password.ConfirmPassword"></span>
             </div>
             <button class="btn btn-small" type="submit">Şifrəni dəyiş</button>

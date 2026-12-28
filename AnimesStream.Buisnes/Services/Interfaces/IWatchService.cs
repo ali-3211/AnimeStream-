@@ -1,10 +1,10 @@
-using AnimeStream.Buisnes.ViewModels.WatchVMs;
+using AnimeStream.Buisnes.DTOs.WatchDtos;
 
 namespace AnimeStream.Buisnes.Services.Interfaces
 {
     public interface IWatchService
     {
-        Task<WatchVM?> GetAsync(int episodeId, string? userId, bool isAdmin);
+        Task<WatchDto?> GetAsync(int episodeId, string? userId, bool isAdmin);
         Task<string?> GetVideoPathAsync(int episodeId);
         Task<bool> CanWatchAsync(int episodeId, string? userId, bool isAdmin);
         Task AddViewAsync(int episodeId);

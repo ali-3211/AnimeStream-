@@ -1,9 +1,10 @@
+using AnimeStream.Buisnes.DTOs.EpisodeDtos;
+using AnimeStream.Buisnes.DTOs.SeasonDtos;
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.EpisodeVMs;
-using AnimeStream.Buisnes.ViewModels.SeasonVMs;
 using AnimeStream.Core.Entities;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnimeStream.Buisnes.Services.Implements
@@ -12,57 +13,49 @@ namespace AnimeStream.Buisnes.Services.Implements
     {
         private const string DemoVideo = "demo-1.mp4";
 
-        private readonly AppDbContext _context;
+        private readonly IEpisodeRepositories _episodeRepository;
+        private readonly ISeasonRepositories _seasonRepository;
+        private readonly IAnimeRepositories _animeRepository;
+        private readonly IWatchHistoryRepositories _watchHistoryRepository;
         private readonly IFileService _fileService;
+        private readonly IMapper _mapper;
 
-        public EpisodeService(AppDbContext context, IFileService fileService)
+        public EpisodeService(
+            IEpisodeRepositories episodeRepository,
+            ISeasonRepositories seasonRepository,
+            IAnimeRepositories animeRepository,
+            IWatchHistoryRepositories watchHistoryRepository,
+            IFileService fileService,
+            IMapper mapper)
         {
-            _context = context;
+            _episodeRepository = episodeRepository;
+            _seasonRepository = seasonRepository;
+            _animeRepository = animeRepository;
+            _watchHistoryRepository = watchHistoryRepository;
             _fileService = fileService;
+            _mapper = mapper;
         }
 
-        public async Task<List<SeasonVM>> GetListAsync(int animeId, string? userId)
+        public async Task<List<SeasonDto>> GetListAsync(int animeId, string? userId)
         {
-            var seasons = await _context.Seasons
-                .Where(x => x.AnimeId == animeId)
-                .OrderBy(x => x.SeasonNumber)
-                .Select(x => new SeasonVM
-                {
-                    Id = x.Id,
-                    SeasonNumber = x.SeasonNumber,
-                    Title = x.Title,
-                    Episodes = x.Episodes
-                        .OrderBy(e => e.EpisodeNumber)
-                        .Select(e => new EpisodeVM
-                        {
-                            Id = e.Id,
-                            EpisodeNumber = e.EpisodeNumber,
-                            SeasonNumber = e.Season.SeasonNumber,
-                            Title = e.Title,
-                            ThumbnailUrl = e.ThumbnailUrl ?? e.Season.Anime.BannerUrl ?? e.Season.Anime.PosterUrl,
-                            DurationSeconds = e.DurationSeconds,
-                            ViewCount = e.ViewCount,
-                            IsPremium = e.IsPremium,
-                            CanPreview = !e.IsPremium && !e.VideoUrl.StartsWith("demo-"),
-                            CreatedAt = e.CreatedAt,
-                            AnimeId = e.Season.AnimeId,
-                            AnimeTitle = e.Season.Anime.Title,
-                            Color = e.Season.Anime.Color
-                        }).ToList()
-                })
-                .ToListAsync();
+            var query = _seasonRepository.GetAll(x => x.AnimeId == animeId).OrderBy(x => x.SeasonNumber);
+            var seasons = await _mapper.ProjectTo<SeasonDto>(query).ToListAsync();
 
             if (userId == null)
                 return seasons;
 
-            var histories = await _context.WatchHistories
-                .Where(x => x.AppUserId == userId && x.Episode.Season.AnimeId == animeId)
-                .ToDictionaryAsync(x => x.EpisodeId);
+            var histories = await _watchHistoryRepository
+                .GetAll(x => x.AppUserId == userId && x.Episode.Season.AnimeId == animeId)
+                .ToListAsync();
 
-            foreach (var episode in seasons.SelectMany(x => x.Episodes))
+            foreach (var season in seasons)
             {
-                if (histories.TryGetValue(episode.Id, out var history))
+                foreach (var episode in season.Episodes)
                 {
+                    var history = histories.FirstOrDefault(x => x.EpisodeId == episode.Id);
+                    if (history == null)
+                        continue;
+
                     episode.Position = history.Position;
                     episode.IsFinished = history.IsFinished;
                 }
@@ -71,222 +64,180 @@ namespace AnimeStream.Buisnes.Services.Implements
             return seasons;
         }
 
-        public async Task<List<CalendarDayVM>> GetCalendarAsync()
+        public async Task<List<CalendarDayDto>> GetCalendarAsync()
         {
             var startDate = DateTime.UtcNow.Date.AddDays(-6);
-
-            var episodes = await _context.Episodes
-                .Where(x => x.CreatedAt >= startDate)
-                .OrderByDescending(x => x.CreatedAt)
-                .Select(x => new EpisodeVM
-                {
-                    Id = x.Id,
-                    EpisodeNumber = x.EpisodeNumber,
-                    SeasonNumber = x.Season.SeasonNumber,
-                    Title = x.Title,
-                    ThumbnailUrl = x.ThumbnailUrl ?? x.Season.Anime.BannerUrl ?? x.Season.Anime.PosterUrl,
-                    DurationSeconds = x.DurationSeconds,
-                    IsPremium = x.IsPremium,
-                    CreatedAt = x.CreatedAt,
-                    AnimeId = x.Season.AnimeId,
-                    AnimeTitle = x.Season.Anime.Title,
-                    Color = x.Season.Anime.Color
-                })
-                .ToListAsync();
+            var query = _episodeRepository.GetAll(x => x.CreatedAt >= startDate).OrderByDescending(x => x.CreatedAt);
+            var episodes = await _mapper.ProjectTo<EpisodeDto>(query).ToListAsync();
 
             return episodes
                 .GroupBy(x => x.CreatedAt.Date)
-                .Select(x => new CalendarDayVM { Date = x.Key, Episodes = x.ToList() })
+                .Select(x => new CalendarDayDto { Date = x.Key, Episodes = x.ToList() })
                 .ToList();
         }
 
-        public async Task<AnimeSeasonsVM?> GetSeasonsAsync(int animeId)
+        public async Task<AnimeSeasonsDto?> GetSeasonsAsync(int animeId)
         {
-            var vm = await _context.Animes
-                .Where(x => x.Id == animeId)
-                .Select(x => new AnimeSeasonsVM
-                {
-                    AnimeId = x.Id,
-                    AnimeTitle = x.Title,
-                    PosterUrl = x.PosterUrl
-                })
-                .FirstOrDefaultAsync();
-
-            if (vm == null)
+            var anime = await _animeRepository.GetAsync(x => x.Id == animeId);
+            if (anime == null)
                 return null;
 
-            vm.Seasons = await GetListAsync(animeId, null);
-            vm.NewSeason.AnimeId = animeId;
-            vm.NewSeason.SeasonNumber = vm.Seasons.Count == 0 ? 1 : vm.Seasons.Max(x => x.SeasonNumber) + 1;
+            var dto = _mapper.Map<AnimeSeasonsDto>(anime);
+            dto.Seasons = await GetListAsync(animeId, null);
+            dto.NewSeason.AnimeId = animeId;
 
-            return vm;
+            if (dto.Seasons.Count > 0)
+                dto.NewSeason.SeasonNumber = dto.Seasons.Max(x => x.SeasonNumber) + 1;
+
+            return dto;
         }
 
-        public async Task<Result> CreateSeasonAsync(SeasonFormVM vm)
+        public async Task<Result> CreateSeasonAsync(SeasonFormDto dto)
         {
-            if (!await _context.Animes.AnyAsync(x => x.Id == vm.AnimeId))
+            if (!await _animeRepository.AnyAsync(x => x.Id == dto.AnimeId))
                 return Result.Fail("Anime tapılmadı");
 
-            if (await _context.Seasons.AnyAsync(x => x.AnimeId == vm.AnimeId && x.SeasonNumber == vm.SeasonNumber))
-                return Result.Fail($"{vm.SeasonNumber}. sezon artıq var");
+            if (await _seasonRepository.AnyAsync(x => x.AnimeId == dto.AnimeId && x.SeasonNumber == dto.SeasonNumber))
+                return Result.Fail($"{dto.SeasonNumber}. sezon artıq var");
 
-            await _context.Seasons.AddAsync(new Season
-            {
-                AnimeId = vm.AnimeId,
-                SeasonNumber = vm.SeasonNumber,
-                Title = string.IsNullOrWhiteSpace(vm.Title) ? null : vm.Title.Trim()
-            });
-            await _context.SaveChangesAsync();
+            await _seasonRepository.AddAsync(_mapper.Map<Season>(dto));
+            await _seasonRepository.SaveAsync();
 
-            return Result.Ok($"{vm.SeasonNumber}. sezon əlavə olundu");
+            return Result.Ok($"{dto.SeasonNumber}. sezon əlavə olundu");
         }
 
         public async Task<Result> DeleteSeasonAsync(int id)
         {
-            var season = await _context.Seasons.Include(x => x.Episodes).FirstOrDefaultAsync(x => x.Id == id);
+            var season = await _seasonRepository.GetAsync(x => x.Id == id, "Episodes");
             if (season == null)
                 return Result.Fail("Sezon tapılmadı");
 
-            season.IsDeleted = true;
-
             foreach (var episode in season.Episodes)
-                episode.IsDeleted = true;
+                _episodeRepository.Delete(episode);
 
-            await _context.SaveChangesAsync();
+            _seasonRepository.Delete(season);
+            await _seasonRepository.SaveAsync();
+
             return Result.Ok($"{season.SeasonNumber}. sezon silindi");
         }
 
-        public async Task<EpisodeFormVM?> GetForCreateAsync(int seasonId)
+        public async Task<EpisodeFormDto?> GetForCreateAsync(int seasonId)
         {
-            return await _context.Seasons
-                .Where(x => x.Id == seasonId)
-                .Select(x => new EpisodeFormVM
-                {
-                    SeasonId = x.Id,
-                    SeasonNumber = x.SeasonNumber,
-                    AnimeId = x.AnimeId,
-                    AnimeTitle = x.Anime.Title,
-                    EpisodeNumber = (x.Episodes.Max(e => (int?)e.EpisodeNumber) ?? 0) + 1
-                })
-                .FirstOrDefaultAsync();
+            var season = await _seasonRepository.GetAsync(x => x.Id == seasonId, "Anime", "Episodes");
+            if (season == null)
+                return null;
+
+            var dto = new EpisodeFormDto
+            {
+                SeasonId = season.Id,
+                SeasonNumber = season.SeasonNumber,
+                AnimeId = season.AnimeId,
+                AnimeTitle = season.Anime.Title
+            };
+
+            if (season.Episodes.Count > 0)
+                dto.EpisodeNumber = season.Episodes.Max(x => x.EpisodeNumber) + 1;
+
+            return dto;
         }
 
-        public async Task<EpisodeFormVM?> GetForUpdateAsync(int id)
+        public async Task<EpisodeFormDto?> GetForUpdateAsync(int id)
         {
-            return await _context.Episodes
-                .Where(x => x.Id == id)
-                .Select(x => new EpisodeFormVM
-                {
-                    Id = x.Id,
-                    SeasonId = x.SeasonId,
-                    SeasonNumber = x.Season.SeasonNumber,
-                    AnimeId = x.Season.AnimeId,
-                    AnimeTitle = x.Season.Anime.Title,
-                    EpisodeNumber = x.EpisodeNumber,
-                    Title = x.Title,
-                    IsPremium = x.IsPremium,
-                    YouTubeId = x.YouTubeId,
-                    DurationSeconds = x.DurationSeconds,
-                    ThumbnailUrl = x.ThumbnailUrl
-                })
-                .FirstOrDefaultAsync();
+            var episode = await _episodeRepository.GetAsync(x => x.Id == id, "Season.Anime");
+            return _mapper.Map<EpisodeFormDto?>(episode);
         }
 
-        public async Task<Result> CreateAsync(EpisodeFormVM vm)
+        public async Task<Result> CreateAsync(EpisodeFormDto dto)
         {
-            if (vm.Video == null && vm.YouTubeId == null)
+            if (dto.Video == null && dto.YouTubeId == null)
                 return Result.Fail("Video faylı seç və ya YouTube kodunu yaz");
 
-            if (!await _context.Seasons.AnyAsync(x => x.Id == vm.SeasonId))
+            if (!await _seasonRepository.AnyAsync(x => x.Id == dto.SeasonId))
                 return Result.Fail("Sezon tapılmadı");
 
-            var error = await CheckFormAsync(vm);
+            var error = await CheckFormAsync(dto);
             if (error != null)
                 return Result.Fail(error);
 
-            var episode = new Episode
-            {
-                SeasonId = vm.SeasonId,
-                EpisodeNumber = vm.EpisodeNumber,
-                Title = vm.Title.Trim(),
-                IsPremium = vm.IsPremium,
-                DurationSeconds = vm.DurationSeconds,
-                YouTubeId = vm.YouTubeId,
-                VideoUrl = vm.Video == null ? DemoVideo : await _fileService.SaveVideoAsync(vm.Video)
-            };
+            var episode = _mapper.Map<Episode>(dto);
 
-            if (vm.Thumbnail != null)
-                episode.ThumbnailUrl = await _fileService.SaveImageAsync(vm.Thumbnail, "thumbnails");
+            if (dto.Video != null)
+                episode.VideoUrl = await _fileService.SaveVideoAsync(dto.Video);
+            else
+                episode.VideoUrl = DemoVideo;
 
-            await _context.Episodes.AddAsync(episode);
-            await _context.SaveChangesAsync();
+            if (dto.Thumbnail != null)
+                episode.ThumbnailUrl = await _fileService.SaveImageAsync(dto.Thumbnail, "thumbnails");
+
+            await _episodeRepository.AddAsync(episode);
+            await _episodeRepository.SaveAsync();
 
             return Result.Ok($"{episode.EpisodeNumber}. bölüm yükləndi");
         }
 
-        public async Task<Result> UpdateAsync(EpisodeFormVM vm)
+        public async Task<Result> UpdateAsync(EpisodeFormDto dto)
         {
-            var episode = await _context.Episodes.FirstOrDefaultAsync(x => x.Id == vm.Id);
+            var episode = await _episodeRepository.GetAsync(x => x.Id == dto.Id);
             if (episode == null)
                 return Result.Fail("Bölüm tapılmadı");
 
-            vm.SeasonId = episode.SeasonId;
+            dto.SeasonId = episode.SeasonId;
 
-            var error = await CheckFormAsync(vm);
+            var error = await CheckFormAsync(dto);
             if (error != null)
                 return Result.Fail(error);
 
-            if (vm.Video != null)
+            if (dto.Video != null)
             {
                 var oldVideo = episode.VideoUrl;
-                episode.VideoUrl = await _fileService.SaveVideoAsync(vm.Video);
-                episode.DurationSeconds = vm.DurationSeconds;
+                episode.VideoUrl = await _fileService.SaveVideoAsync(dto.Video);
                 _fileService.DeleteVideo(oldVideo);
             }
+            else
+            {
+                dto.DurationSeconds = episode.DurationSeconds;
+            }
 
-            if (vm.Thumbnail != null)
+            if (dto.Thumbnail != null)
             {
                 var oldThumbnail = episode.ThumbnailUrl;
-                episode.ThumbnailUrl = await _fileService.SaveImageAsync(vm.Thumbnail, "thumbnails");
+                episode.ThumbnailUrl = await _fileService.SaveImageAsync(dto.Thumbnail, "thumbnails");
                 _fileService.DeleteImage(oldThumbnail);
             }
 
-            episode.EpisodeNumber = vm.EpisodeNumber;
-            episode.Title = vm.Title.Trim();
-            episode.IsPremium = vm.IsPremium;
-            episode.YouTubeId = vm.YouTubeId;
-            await _context.SaveChangesAsync();
+            _mapper.Map(dto, episode);
+            await _episodeRepository.SaveAsync();
 
             return Result.Ok($"{episode.EpisodeNumber}. bölüm yeniləndi");
         }
 
         public async Task<Result> DeleteAsync(int id)
         {
-            var episode = await _context.Episodes.FirstOrDefaultAsync(x => x.Id == id);
+            var episode = await _episodeRepository.GetAsync(x => x.Id == id);
             if (episode == null)
                 return Result.Fail("Bölüm tapılmadı");
 
-            episode.IsDeleted = true;
-            await _context.SaveChangesAsync();
+            _episodeRepository.Delete(episode);
+            await _episodeRepository.SaveAsync();
 
             return Result.Ok($"{episode.EpisodeNumber}. bölüm silindi");
         }
 
-        private async Task<string?> CheckFormAsync(EpisodeFormVM vm)
+        private async Task<string?> CheckFormAsync(EpisodeFormDto dto)
         {
-            if (await _context.Episodes.AnyAsync(x => x.SeasonId == vm.SeasonId && x.EpisodeNumber == vm.EpisodeNumber && x.Id != vm.Id))
-                return $"Bu sezonda {vm.EpisodeNumber}. bölüm artıq var";
+            if (await _episodeRepository.AnyAsync(x => x.SeasonId == dto.SeasonId && x.EpisodeNumber == dto.EpisodeNumber && x.Id != dto.Id))
+                return $"Bu sezonda {dto.EpisodeNumber}. bölüm artıq var";
 
-            if (vm.Video != null)
+            if (dto.Video != null)
             {
-                var error = await _fileService.CheckVideoAsync(vm.Video);
+                var error = await _fileService.CheckVideoAsync(dto.Video);
                 if (error != null)
                     return error;
             }
 
-            if (vm.Thumbnail != null)
+            if (dto.Thumbnail != null)
             {
-                var error = await _fileService.CheckImageAsync(vm.Thumbnail);
+                var error = await _fileService.CheckImageAsync(dto.Thumbnail);
                 if (error != null)
                     return error;
             }

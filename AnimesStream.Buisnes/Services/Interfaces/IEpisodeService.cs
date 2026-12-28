@@ -1,20 +1,20 @@
 using AnimeStream.Buisnes.Helpers;
-using AnimeStream.Buisnes.ViewModels.EpisodeVMs;
-using AnimeStream.Buisnes.ViewModels.SeasonVMs;
+using AnimeStream.Buisnes.DTOs.EpisodeDtos;
+using AnimeStream.Buisnes.DTOs.SeasonDtos;
 
 namespace AnimeStream.Buisnes.Services.Interfaces
 {
     public interface IEpisodeService
     {
-        Task<List<SeasonVM>> GetListAsync(int animeId, string? userId);
-        Task<List<CalendarDayVM>> GetCalendarAsync();
-        Task<AnimeSeasonsVM?> GetSeasonsAsync(int animeId);
-        Task<Result> CreateSeasonAsync(SeasonFormVM vm);
+        Task<List<SeasonDto>> GetListAsync(int animeId, string? userId);
+        Task<List<CalendarDayDto>> GetCalendarAsync();
+        Task<AnimeSeasonsDto?> GetSeasonsAsync(int animeId);
+        Task<Result> CreateSeasonAsync(SeasonFormDto dto);
         Task<Result> DeleteSeasonAsync(int id);
-        Task<EpisodeFormVM?> GetForCreateAsync(int seasonId);
-        Task<EpisodeFormVM?> GetForUpdateAsync(int id);
-        Task<Result> CreateAsync(EpisodeFormVM vm);
-        Task<Result> UpdateAsync(EpisodeFormVM vm);
+        Task<EpisodeFormDto?> GetForCreateAsync(int seasonId);
+        Task<EpisodeFormDto?> GetForUpdateAsync(int id);
+        Task<Result> CreateAsync(EpisodeFormDto dto);
+        Task<Result> UpdateAsync(EpisodeFormDto dto);
         Task<Result> DeleteAsync(int id);
     }
 }

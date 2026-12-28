@@ -1,7 +1,7 @@
-@model AnimeFormVM
+@model AnimeFormDto
 @{
-    List<NameListVM> genres = ViewBag.Genres;
-    List<NameListVM> studios = ViewBag.Studios;
+    List<NameListDto> genres = ViewBag.Genres;
+    List<NameListDto> studios = ViewBag.Studios;
 }
 
 <div asp-validation-summary="ModelOnly" class="form-errors"></div>
@@ -11,12 +11,12 @@
     <div>
         <div class="field">
             <label asp-for="Title">Ad</label>
-            <input asp-for="Title" />
+            <input asp-for="Title" maxlength="150" />
             <span asp-validation-for="Title"></span>
         </div>
         <div class="field">
             <label asp-for="Description">Təsvir</label>
-            <textarea asp-for="Description" rows="6"></textarea>
+            <textarea asp-for="Description" maxlength="2000" rows="6"></textarea>
             <span asp-validation-for="Description"></span>
         </div>
         <div class="field-row">
@@ -73,7 +73,7 @@
         </div>
         <div class="field">
             <label asp-for="TrailerId">YouTube treyler kodu</label>
-            <input asp-for="TrailerId" placeholder="RIyb52EMx8c" />
+            <input asp-for="TrailerId" maxlength="11" placeholder="RIyb52EMx8c" />
             <small>youtube.com/watch?v= hissəsindən sonra gələn 11 simvol, boş qala bilər</small>
             <span asp-validation-for="TrailerId"></span>
         </div>

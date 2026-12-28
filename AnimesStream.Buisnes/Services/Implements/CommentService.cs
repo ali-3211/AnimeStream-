@@ -1,107 +1,85 @@
+using AnimeStream.Buisnes.DTOs.CommentDtos;
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.CommentVMs;
 using AnimeStream.Core.Entities;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnimeStream.Buisnes.Services.Implements
 {
     public class CommentService : ICommentService
     {
-        private readonly AppDbContext _context;
+        private readonly ICommentRepositories _commentRepository;
+        private readonly IEpisodeRepositories _episodeRepository;
+        private readonly IMapper _mapper;
 
-        public CommentService(AppDbContext context)
+        public CommentService(ICommentRepositories commentRepository, IEpisodeRepositories episodeRepository, IMapper mapper)
         {
-            _context = context;
+            _commentRepository = commentRepository;
+            _episodeRepository = episodeRepository;
+            _mapper = mapper;
         }
 
-        public async Task<List<CommentVM>> GetAllAsync(int episodeId, string? userId, bool isAdmin)
+        public async Task<List<CommentDto>> GetAllAsync(int episodeId, string? userId, bool isAdmin)
         {
-            var comments = await _context.Comments
-                .Where(x => x.EpisodeId == episodeId)
-                .OrderBy(x => x.CreatedAt)
-                .Select(x => new CommentVM
-                {
-                    Id = x.Id,
-                    ParentCommentId = x.ParentCommentId,
-                    Content = x.Content,
-                    VideoSecond = x.VideoSecond,
-                    UserId = x.AppUserId,
-                    UserName = x.AppUser.UserName!,
-                    AvatarUrl = x.AppUser.AvatarUrl,
-                    CreatedAt = x.CreatedAt,
-                    CanDelete = isAdmin || x.AppUserId == userId
-                })
-                .ToListAsync();
+            var query = _commentRepository.GetAll(x => x.EpisodeId == episodeId).OrderBy(x => x.CreatedAt);
+            var comments = await _mapper.ProjectTo<CommentDto>(query).ToListAsync();
 
-            var parents = comments.Where(x => x.ParentCommentId == null).OrderByDescending(x => x.CreatedAt).ToList();
+            foreach (var comment in comments)
+            {
+                comment.CanDelete = isAdmin || comment.UserId == userId;
+                comment.Replies = comments.Where(x => x.ParentCommentId == comment.Id).ToList();
+            }
 
-            foreach (var parent in parents)
-                parent.Replies = comments.Where(x => x.ParentCommentId == parent.Id).ToList();
-
-            return parents;
+            return comments
+                .Where(x => x.ParentCommentId == null)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToList();
         }
 
-        public async Task<CommentVM?> CreateAsync(CommentCreateVM vm, string userId)
+        public async Task<CommentDto?> CreateAsync(CommentCreateDto dto, string userId)
         {
-            if (!await _context.Episodes.AnyAsync(x => x.Id == vm.EpisodeId))
+            if (!await _episodeRepository.AnyAsync(x => x.Id == dto.EpisodeId))
                 return null;
 
-            var comment = new Comment
-            {
-                Content = vm.Content.Trim(),
-                VideoSecond = vm.VideoSecond,
-                EpisodeId = vm.EpisodeId,
-                AppUserId = userId
-            };
+            var comment = _mapper.Map<Comment>(dto);
+            comment.AppUserId = userId;
 
-            if (vm.ParentCommentId != null)
+            if (dto.ParentCommentId != null)
             {
-                var parent = await _context.Comments
-                    .FirstOrDefaultAsync(x => x.Id == vm.ParentCommentId && x.EpisodeId == vm.EpisodeId);
-
+                var parent = await _commentRepository.GetAsync(x => x.Id == dto.ParentCommentId && x.EpisodeId == dto.EpisodeId);
                 if (parent == null)
                     return null;
 
                 comment.ParentCommentId = parent.ParentCommentId ?? parent.Id;
             }
 
-            await _context.Comments.AddAsync(comment);
-            await _context.SaveChangesAsync();
+            await _commentRepository.AddAsync(comment);
+            await _commentRepository.SaveAsync();
 
-            var user = await _context.Users.FirstAsync(x => x.Id == userId);
+            var newComment = await _commentRepository.GetAsync(x => x.Id == comment.Id, "AppUser");
+            var result = _mapper.Map<CommentDto>(newComment);
+            result.CanDelete = true;
 
-            return new CommentVM
-            {
-                Id = comment.Id,
-                ParentCommentId = comment.ParentCommentId,
-                Content = comment.Content,
-                VideoSecond = comment.VideoSecond,
-                UserId = userId,
-                UserName = user.UserName!,
-                AvatarUrl = user.AvatarUrl,
-                CreatedAt = comment.CreatedAt,
-                CanDelete = true
-            };
+            return result;
         }
 
         public async Task<Result> DeleteAsync(int id, string userId, bool isAdmin)
         {
-            var comment = await _context.Comments.Include(x => x.Replies).FirstOrDefaultAsync(x => x.Id == id);
-
+            var comment = await _commentRepository.GetAsync(x => x.Id == id, "Replies");
             if (comment == null)
                 return Result.Fail("Şərh tapılmadı");
 
             if (comment.AppUserId != userId && !isAdmin)
                 return Result.Fail("Bu şərhi silə bilməzsən");
 
-            comment.IsDeleted = true;
-
             foreach (var reply in comment.Replies)
-                reply.IsDeleted = true;
+                _commentRepository.Delete(reply);
 
-            await _context.SaveChangesAsync();
+            _commentRepository.Delete(comment);
+            await _commentRepository.SaveAsync();
+
             return Result.Ok("Şərh silindi");
         }
     }

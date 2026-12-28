@@ -1,4 +1,4 @@
-@model EpisodeVM
+@model EpisodeDto
 
 <a class="latest-card" asp-controller="Watch" asp-action="Index" asp-route-id="@Model.Id" data-preview="@(Model.CanPreview ? Url.Action("Stream", "Watch", new { id = Model.Id }) : null)">
     <img src="@Model.ThumbnailUrl" alt="" width="640" height="360" loading="lazy" draggable="false" />

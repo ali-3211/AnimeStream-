@@ -1,7 +1,7 @@
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.EpisodeVMs;
-using AnimeStream.Buisnes.ViewModels.SeasonVMs;
+using AnimeStream.Buisnes.DTOs.EpisodeDtos;
+using AnimeStream.Buisnes.DTOs.SeasonDtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AnimeStream.Mvc.Areas.Admin.Controllers
@@ -19,22 +19,22 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
 
         public async Task<IActionResult> Index(int id)
         {
-            var vm = await _episodeService.GetSeasonsAsync(id);
-            if (vm == null)
+            var dto = await _episodeService.GetSeasonsAsync(id);
+            if (dto == null)
                 return NotFound();
 
-            return View(vm);
+            return View(dto);
         }
 
         [HttpPost]
-        public async Task<IActionResult> CreateSeason([Bind(Prefix = "NewSeason")] SeasonFormVM vm)
+        public async Task<IActionResult> CreateSeason([Bind(Prefix = "NewSeason")] SeasonFormDto dto)
         {
             if (ModelState.IsValid)
-                ShowMessage(await _episodeService.CreateSeasonAsync(vm));
+                ShowMessage(await _episodeService.CreateSeasonAsync(dto));
             else
                 ShowMessage(Result.Fail(GetFirstError()));
 
-            return RedirectToAction(nameof(Index), new { id = vm.AnimeId });
+            return RedirectToAction(nameof(Index), new { id = dto.AnimeId });
         }
 
         [HttpPost]
@@ -46,42 +46,42 @@ namespace AnimeStream.Mvc.Areas.Admin.Controllers
 
         public async Task<IActionResult> Create(int seasonId)
         {
-            var vm = await _episodeService.GetForCreateAsync(seasonId);
-            if (vm == null)
+            var dto = await _episodeService.GetForCreateAsync(seasonId);
+            if (dto == null)
                 return NotFound();
 
-            return View(vm);
+            return View(dto);
         }
 
         [HttpPost]
         [RequestSizeLimit(MaxUploadSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadSize)]
-        public async Task<IActionResult> Create(EpisodeFormVM vm)
+        public async Task<IActionResult> Create(EpisodeFormDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(new { message = GetFirstError() });
 
-            return ShowResult(await _episodeService.CreateAsync(vm), vm.AnimeId);
+            return ShowResult(await _episodeService.CreateAsync(dto), dto.AnimeId);
         }
 
         public async Task<IActionResult> Update(int id)
         {
-            var vm = await _episodeService.GetForUpdateAsync(id);
-            if (vm == null)
+            var dto = await _episodeService.GetForUpdateAsync(id);
+            if (dto == null)
                 return NotFound();
 
-            return View(vm);
+            return View(dto);
         }
 
         [HttpPost]
         [RequestSizeLimit(MaxUploadSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadSize)]
-        public async Task<IActionResult> Update(EpisodeFormVM vm)
+        public async Task<IActionResult> Update(EpisodeFormDto dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(new { message = GetFirstError() });
 
-            return ShowResult(await _episodeService.UpdateAsync(vm), vm.AnimeId);
+            return ShowResult(await _episodeService.UpdateAsync(dto), dto.AnimeId);
         }
 
         [HttpPost]

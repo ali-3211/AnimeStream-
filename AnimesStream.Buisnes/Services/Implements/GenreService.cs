@@ -1,76 +1,72 @@
+using AnimeStream.Buisnes.DTOs.CommonDtos;
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.CommonVMs;
 using AnimeStream.Core.Entities;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 
 namespace AnimeStream.Buisnes.Services.Implements
 {
     public class GenreService : IGenreService
     {
-        private readonly AppDbContext _context;
+        private readonly IGenreRepositories _genreRepository;
+        private readonly IAnimeGenreRepositories _animeGenreRepository;
+        private readonly IMapper _mapper;
 
-        public GenreService(AppDbContext context)
+        public GenreService(IGenreRepositories genreRepository, IAnimeGenreRepositories animeGenreRepository, IMapper mapper)
         {
-            _context = context;
+            _genreRepository = genreRepository;
+            _animeGenreRepository = animeGenreRepository;
+            _mapper = mapper;
         }
 
-        public async Task<List<NameListVM>> GetAllAsync()
+        public async Task<List<NameListDto>> GetAllAsync()
         {
-            return await _context.Genres
-                .OrderBy(x => x.Name)
-                .Select(x => new NameListVM
-                {
-                    Id = x.Id,
-                    Name = x.Name,
-                    AnimeCount = x.AnimeGenres.Count
-                })
-                .ToListAsync();
+            var genres = _genreRepository.GetAll().OrderBy(x => x.Name);
+            return await _mapper.ProjectTo<NameListDto>(genres).ToListAsync();
         }
 
-        public async Task<Result> CreateAsync(NameFormVM vm)
+        public async Task<Result> CreateAsync(NameFormDto dto)
         {
-            var name = vm.Name.Trim();
+            var genre = _mapper.Map<Genre>(dto);
 
-            if (await _context.Genres.AnyAsync(x => x.Name == name))
+            if (await _genreRepository.AnyAsync(x => x.Name == genre.Name))
                 return Result.Fail("Bu janr artıq var");
 
-            await _context.Genres.AddAsync(new Genre { Name = name });
-            await _context.SaveChangesAsync();
+            await _genreRepository.AddAsync(genre);
+            await _genreRepository.SaveAsync();
 
             return Result.Ok("Janr əlavə olundu");
         }
 
-        public async Task<Result> UpdateAsync(NameFormVM vm)
+        public async Task<Result> UpdateAsync(NameFormDto dto)
         {
-            var name = vm.Name.Trim();
-            var genre = await _context.Genres.FirstOrDefaultAsync(x => x.Id == vm.Id);
-
+            var genre = await _genreRepository.GetAsync(x => x.Id == dto.Id);
             if (genre == null)
                 return Result.Fail("Janr tapılmadı");
 
-            if (await _context.Genres.AnyAsync(x => x.Name == name && x.Id != vm.Id))
+            _mapper.Map(dto, genre);
+
+            if (await _genreRepository.AnyAsync(x => x.Name == genre.Name && x.Id != genre.Id))
                 return Result.Fail("Bu janr artıq var");
 
-            genre.Name = name;
-            await _context.SaveChangesAsync();
+            await _genreRepository.SaveAsync();
 
             return Result.Ok("Janr yeniləndi");
         }
 
         public async Task<Result> DeleteAsync(int id)
         {
-            var genre = await _context.Genres.FirstOrDefaultAsync(x => x.Id == id);
-
+            var genre = await _genreRepository.GetAsync(x => x.Id == id);
             if (genre == null)
                 return Result.Fail("Janr tapılmadı");
 
-            if (await _context.AnimeGenres.AnyAsync(x => x.GenreId == id))
+            if (await _animeGenreRepository.AnyAsync(x => x.GenreId == id))
                 return Result.Fail("Bu janrda anime var, əvvəl onları başqa janra keçir");
 
-            genre.IsDeleted = true;
-            await _context.SaveChangesAsync();
+            _genreRepository.Delete(genre);
+            await _genreRepository.SaveAsync();
 
             return Result.Ok("Janr silindi");
         }

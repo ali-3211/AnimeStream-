@@ -1,9 +1,10 @@
 using AnimeStream.Buisnes.Helpers;
 using AnimeStream.Buisnes.Services.Interfaces;
-using AnimeStream.Buisnes.ViewModels.MembershipVMs;
+using AnimeStream.Buisnes.DTOs.MembershipDtos;
 using AnimeStream.Core.Entities;
 using AnimeStream.Core.Enums;
-using AnimeStream.Dal.Context;
+using AnimeStream.Core.Repositories;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -14,38 +15,43 @@ namespace AnimeStream.Buisnes.Services.Implements
 {
     public class MembershipService : IMembershipService
     {
-        private readonly AppDbContext _context;
+        private readonly IMembershipPlanRepositories _planRepository;
+        private readonly IPaymentRepositories _paymentRepository;
+        private readonly IUserRepositories _userRepository;
+        private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ILogger<MembershipService> _logger;
 
-        public MembershipService(AppDbContext context, IConfiguration configuration, ILogger<MembershipService> logger)
+        public MembershipService(
+            IMembershipPlanRepositories planRepository,
+            IPaymentRepositories paymentRepository,
+            IUserRepositories userRepository,
+            IMapper mapper,
+            IConfiguration configuration,
+            ILogger<MembershipService> logger)
         {
-            _context = context;
+            _planRepository = planRepository;
+            _paymentRepository = paymentRepository;
+            _userRepository = userRepository;
+            _mapper = mapper;
             _configuration = configuration;
             _logger = logger;
         }
 
-        public async Task<MembershipVM> GetAsync(string? userId)
+        public async Task<MembershipDto> GetAsync(string? userId)
         {
-            return new MembershipVM
+            var dto = new MembershipDto();
+
+            var plans = await _planRepository.GetAll(x => !x.IsDeleted).OrderBy(x => x.DurationDays).ToListAsync();
+            dto.Plans = _mapper.Map<List<PlanDto>>(plans);
+
+            if (userId != null)
             {
-                Plans = await _context.MembershipPlans
-                    .Where(x => !x.IsDeleted)
-                    .OrderBy(x => x.DurationDays)
-                    .Select(x => new PlanVM
-                    {
-                        Id = x.Id,
-                        Name = x.Name,
-                        Description = x.Description,
-                        Price = x.Price,
-                        DurationDays = x.DurationDays
-                    })
-                    .ToListAsync(),
-                PremiumUntil = await _context.Users
-                    .Where(x => x.Id == userId)
-                    .Select(x => x.PremiumUntil)
-                    .FirstOrDefaultAsync()
-            };
+                var user = await _userRepository.GetByIdAsync(userId);
+                dto.PremiumUntil = user?.PremiumUntil;
+            }
+
+            return dto;
         }
 
         public async Task<Result> CreateCheckoutAsync(int planId, string userId, string siteUrl)
@@ -54,8 +60,8 @@ namespace AnimeStream.Buisnes.Services.Implements
             if (string.IsNullOrWhiteSpace(secretKey))
                 return Result.Fail("Ödəniş hələ aktiv deyil: Stripe açarı əlavə olunmayıb");
 
-            var plan = await _context.MembershipPlans.FirstOrDefaultAsync(x => x.Id == planId && !x.IsDeleted);
-            var user = await _context.Users.FirstOrDefaultAsync(x => x.Id == userId);
+            var plan = await _planRepository.GetAsync(x => x.Id == planId && !x.IsDeleted);
+            var user = await _userRepository.GetByIdAsync(userId);
 
             if (plan == null || user == null)
                 return Result.Fail("Plan tapılmadı");
@@ -90,14 +96,14 @@ namespace AnimeStream.Buisnes.Services.Implements
             {
                 var session = await new SessionService(new StripeClient(secretKey)).CreateAsync(options);
 
-                await _context.Payments.AddAsync(new Payment
+                await _paymentRepository.AddAsync(new Payment
                 {
                     AppUserId = user.Id,
                     MembershipPlanId = plan.Id,
                     Amount = plan.Price,
                     StripeSessionId = session.Id
                 });
-                await _context.SaveChangesAsync();
+                await _paymentRepository.SaveAsync();
 
                 return Result.Ok(session.Url);
             }
@@ -110,9 +116,7 @@ namespace AnimeStream.Buisnes.Services.Implements
 
         public async Task<Result> ConfirmAsync(string? sessionId, string userId)
         {
-            var payment = await _context.Payments
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.StripeSessionId == sessionId && x.AppUserId == userId);
+            var payment = await _paymentRepository.GetAsync(x => x.StripeSessionId == sessionId && x.AppUserId == userId, "AppUser", "MembershipPlan");
 
             if (payment == null)
                 return Result.Fail("Ödəniş tapılmadı");
@@ -128,7 +132,7 @@ namespace AnimeStream.Buisnes.Services.Implements
                 if (session.PaymentStatus != "paid")
                     return Result.Fail("Ödəniş hələ təsdiqlənməyib");
 
-                await ActivateAsync(payment.StripeSessionId);
+                await ActivateAsync(payment);
                 return Result.Ok();
             }
             catch (StripeException ex)
@@ -148,13 +152,23 @@ namespace AnimeStream.Buisnes.Services.Implements
             {
                 var stripeEvent = EventUtility.ConstructEvent(json, signature, webhookSecret, throwOnApiVersionMismatch: false);
 
-                if (stripeEvent.Data.Object is Session session)
-                {
-                    if (stripeEvent.Type == EventTypes.CheckoutSessionCompleted && session.PaymentStatus == "paid")
-                        await ActivateAsync(session.Id);
+                var session = stripeEvent.Data.Object as Session;
 
-                    if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
-                        await CancelAsync(session.Id);
+                if (session == null)
+                    return true;
+
+                var payment = await _paymentRepository.GetAsync(x => x.StripeSessionId == session.Id, "AppUser", "MembershipPlan");
+
+                if (payment == null || payment.Status == PaymentStatus.Paid)
+                    return true;
+
+                if (stripeEvent.Type == EventTypes.CheckoutSessionCompleted && session.PaymentStatus == "paid")
+                    await ActivateAsync(payment);
+
+                if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
+                {
+                    payment.Status = PaymentStatus.Canceled;
+                    await _paymentRepository.SaveAsync();
                 }
 
                 return true;
@@ -166,37 +180,18 @@ namespace AnimeStream.Buisnes.Services.Implements
             }
         }
 
-        private async Task ActivateAsync(string sessionId)
+        private async Task ActivateAsync(Payment payment)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            var startDate = DateTime.UtcNow;
 
-            var updated = await _context.Payments
-                .Where(x => x.StripeSessionId == sessionId && x.Status != PaymentStatus.Paid)
-                .ExecuteUpdateAsync(x => x
-                    .SetProperty(p => p.Status, PaymentStatus.Paid)
-                    .SetProperty(p => p.PaidAt, DateTime.UtcNow));
+            if (payment.AppUser.PremiumUntil > startDate)
+                startDate = payment.AppUser.PremiumUntil.Value;
 
-            if (updated == 0)
-                return;
+            payment.Status = PaymentStatus.Paid;
+            payment.PaidAt = DateTime.UtcNow;
+            payment.AppUser.PremiumUntil = startDate.AddDays(payment.MembershipPlan.DurationDays);
 
-            var payment = await _context.Payments
-                .AsNoTracking()
-                .Include(x => x.MembershipPlan)
-                .FirstAsync(x => x.StripeSessionId == sessionId);
-
-            var user = await _context.Users.FirstAsync(x => x.Id == payment.AppUserId);
-            var startDate = user.PremiumUntil > DateTime.UtcNow ? user.PremiumUntil.Value : DateTime.UtcNow;
-            user.PremiumUntil = startDate.AddDays(payment.MembershipPlan.DurationDays);
-
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-        }
-
-        private async Task CancelAsync(string sessionId)
-        {
-            await _context.Payments
-                .Where(x => x.StripeSessionId == sessionId && x.Status == PaymentStatus.Pending)
-                .ExecuteUpdateAsync(x => x.SetProperty(p => p.Status, PaymentStatus.Canceled));
+            await _paymentRepository.SaveAsync();
         }
     }
 }
